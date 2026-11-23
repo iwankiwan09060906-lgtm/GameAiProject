@@ -409,9 +409,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 21525ff6338bde04d9088f68535d485d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::StealthHUD
+  gameManager: {fileID: 0}
   hudFont: {fileID: 11400000, guid: dccec26223ad6c3488bca2d9c93a41d4, type: 2}
   suspicionImage: {fileID: 4293805302409454627, guid: fbceb39cc4a0dc54f9001747a5d05fb2, type: 3}
   soundImage: {fileID: -1610284355660106019, guid: 7887cf28873ff7741a109198b32e08c7, type: 3}
+  soundWaveImage: {fileID: -2888039805054595746, guid: 7887cf28873ff7741a109198b32e08c7, type: 3}
   panelColor: {r: 0.09019608, g: 0.11372549, b: 0.14117648, a: 0.88235295}
   accentColor: {r: 0.6431373, g: 0.8392157, b: 0.6431373, a: 1}
   suspicionColor: {r: 0.8352941, g: 0.65882355, b: 0.29803923, a: 1}
@@ -464,11 +466,14 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: b44a257316ffa2a4688f3dca01911c6a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HealthHUD
-  health: 70
+  gameManager: {fileID: 0}
   maxHealth: 70
-  armor: 20
   maxArmor: 20
   hudFont: {fileID: 0}
+  stanceIdleImage: {fileID: 21300000, guid: 25c647c030c050444943d2217458e002, type: 3}
+  stanceWalkImage: {fileID: 21300000, guid: 4cf51ab780ffb5d47ad2499cba727de7, type: 3}
+  stanceRunImage: {fileID: 21300000, guid: 39a859a10a145774e89f52259a807534, type: 3}
+  stanceCrouchImage: {fileID: 21300000, guid: 32a92a3ace3958743b0762a375d85983, type: 3}
 --- !u!1 &1454622361
 GameObject:
   m_ObjectHideFlags: 0
@@ -518,11 +523,16 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WeaponHUDPreview
   gameManager: {fileID: 0}
-  pistolImage: {fileID: 21300000, guid: af59afbfd58fad240815e40712dc5692, type: 3}
+  hudFont: {fileID: 0}
+  pistolImage: {fileID: 21300000, guid: 8b5f82b771e0f4749862adcc53fce46e, type: 3}
   silencedPistolImage: {fileID: 21300000, guid: 7943cb264e1ab8f4fbea61d8b6d53239, type: 3}
-  rifleImage: {fileID: 21300000, guid: 0396c5ebc9880df459499039503dda1d, type: 3}
+  rifleImage: {fileID: 21300000, guid: 8de5859a0856fa74fb2ce220f74339c4, type: 3}
+  ammoSingleImage: {fileID: 21300000, guid: 88caa13367ab0c04f93d8535781eea89, type: 3}
+  ammoBurstImage: {fileID: 21300000, guid: 1e878f979f54666419ee143b563e911f, type: 3}
   smokeImage: {fileID: 21300000, guid: 4ec49e6716935ac48994ad6ce88c186e, type: 3}
   nvgImage: {fileID: -2931539118861278768, guid: 3cc140200b2bd4642ba25dccb2e1b312, type: 3}
+  reloadFadeSpeed: 3
+  reloadMinAlpha: 0.2
 --- !u!1 &1670544541
 GameObject:
   m_ObjectHideFlags: 0
@@ -571,6 +581,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 281aeaea9f43829449d835147325f225, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GameAi.MissionHUD
+  displayMode: 1
+  previewObjectiveCompleted: 0
   hudFont: {fileID: 11400000, guid: dccec26223ad6c3488bca2d9c93a41d4, type: 2}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
