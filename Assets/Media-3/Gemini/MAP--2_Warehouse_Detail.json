@@ -1,0 +1,25 @@
+{
+  "version": "1.0",
+  "map_id": "grand_museum_v1",
+  "room_focus": "Top-Left Warehouse (Detailed)",
+  "grid": { "cell_m": 1.0 },
+  "objects": [
+    { "id": "wh_wall_shelf_L1", "asset": "Assets/Media-3/Assets-3/assets-3-1/Messy Asset Pack/makeshift_furnitureset.png", "x": 2, "y": 2, "room": "Warehouse", "blocks_movement": true, "note": "Left wall shelf row 1" },
+    { "id": "wh_wall_shelf_L2", "asset": "Assets/Media-3/Assets-3/assets-3-1/Messy Asset Pack/makeshift_furnitureset.png", "x": 2, "y": 4, "room": "Warehouse", "blocks_movement": true, "note": "Left wall shelf row 2" },
+    { "id": "wh_wall_shelf_L3", "asset": "Assets/Media-3/Assets-3/assets-3-1/Messy Asset Pack/makeshift_furnitureset.png", "x": 2, "y": 6, "room": "Warehouse", "blocks_movement": true, "note": "Left wall shelf row 3" },
+    
+    { "id": "wh_food_stack_1", "asset": "Assets/Media-3/Assets-3/assets-3-1/canned food and drink updated.png", "x": 2, "y": 2, "room": "Warehouse", "surface_on": "wh_wall_shelf_L1" },
+    { "id": "wh_food_stack_2", "asset": "Assets/Media-3/Assets-3/assets-3-1/canned food and drink updated.png", "x": 2, "y": 4, "room": "Warehouse", "surface_on": "wh_wall_shelf_L2" },
+
+    { "id": "wh_center_shelf_1", "asset": "Assets/Media-3/Assets-3/assets-3-1/Messy Asset Pack/makeshift_furnitureset.png", "x": 6, "y": 3, "room": "Warehouse", "blocks_movement": true, "note": "Central island shelf A" },
+    { "id": "wh_center_shelf_2", "asset": "Assets/Media-3/Assets-3/assets-3-1/Messy Asset Pack/makeshift_furnitureset.png", "x": 7, "y": 3, "room": "Warehouse", "blocks_movement": true, "note": "Central island shelf B" },
+    { "id": "wh_center_shelf_3", "asset": "Assets/Media-3/Assets-3/assets-3-1/Messy Asset Pack/makeshift_furnitureset.png", "x": 6, "y": 7, "room": "Warehouse", "blocks_movement": true, "note": "Central island shelf C" },
+    { "id": "wh_center_shelf_4", "asset": "Assets/Media-3/Assets-3/assets-3-1/Messy Asset Pack/makeshift_furnitureset.png", "x": 7, "y": 7, "room": "Warehouse", "blocks_movement": true, "note": "Central island shelf D" },
+
+    { "id": "wh_work_desk", "asset": "Assets/Media-3/Assets-3/assets-3-1/Messy Asset Pack/midcentury_modern_furnitureset.png", "x": 12, "y": 2, "room": "Warehouse", "blocks_movement": true, "note": "Warehouse manager desk" },
+    { "id": "wh_chair", "asset": "Assets/Media-3/Assets-3/assets-3-1/Office_Pixel_Art_Free_v1.0/preview.png", "x": 12, "y": 3, "room": "Warehouse", "blocks_movement": true },
+    
+    { "id": "wh_junk_pile_1", "asset": "Assets/Media-3/Assets-3/assets-3-1/Messy Asset Pack/midcentury_modern_furnitureset.png", "x": 12, "y": 8, "room": "Warehouse", "blocks_movement": true, "note": "Corner junk pile" },
+    { "id": "wh_junk_pile_2", "asset": "Assets/Media-3/Assets-3/assets-3-1/Messy Asset Pack/midcentury_modern_furnitureset.png", "x": 13, "y": 8, "room": "Warehouse", "blocks_movement": true }
+  ]
+}
