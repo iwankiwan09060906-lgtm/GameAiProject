@@ -22,6 +22,7 @@ namespace GameAi
         public NavConfig nav = new NavConfig();
         public PassageConfig passage = new PassageConfig();
         public int perception_phase_count = 4;
+        public NullTraceConfig nulltrace = new NullTraceConfig();
     }
 
     // 인지 게이지(시각 식별, 7.7)
@@ -185,5 +186,17 @@ namespace GameAi
     public class PassageConfig
     {
         public float overlap_after_s = 2f;
+    }
+
+    // NullTrace AI 월드(Collider2D 벽 격자). 칸은 게임 칸보다 잘게 둬야 1m 문을 지나갈 수 있다
+    [Serializable]
+    public class NullTraceConfig
+    {
+        public float cell_m = 0.25f;
+        public float agent_radius_m = 0.12f;
+        public int obstacle_layer = 8;
+        // 플레이어 칸 밝기(0..1)가 이 값 미만이면 Dim, light.dark_threshold 미만이면 Dark
+        public float dim_light = 0.5f;
+        public float radio_delay_s = 0.5f;
     }
 }

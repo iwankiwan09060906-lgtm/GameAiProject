@@ -113,17 +113,6 @@ namespace GameAi
             }
         }
 
-        void Path(GridMap grid, IReadOnlyList<Vector2Int> path, int from, Vector2 start, Color color)
-        {
-            if (path.Count == 0 || from >= path.Count) return;
-            LineRenderer lr = Line(color, 0.05f);
-            if (lr == null) return;
-            lr.loop = false;
-            lr.positionCount = path.Count - from + 1;
-            lr.SetPosition(0, start);
-            for (int i = from; i < path.Count; i++) lr.SetPosition(i - from + 1, grid.CellCenter(path[i]));
-        }
-
         TextMeshProUGUI Label()
         {
             if (labelUsed < labels.Count) return labels[labelUsed++];
@@ -173,12 +162,11 @@ namespace GameAi
                     enemy.State == EnemyState.Investigate || enemy.State == EnemyState.Search ? new Color(1f, 0.85f, 0.2f) : new Color(0.6f, 0.9f, 1f);
                 Cone(enemy.Position, enemy.Facing, enemy.Fov, enemy.ViewRange, new Color(stateColor.r, stateColor.g, stateColor.b, 0.6f));
                 Circle(enemy.Position, 0.45f, new Color(0.9f, 0.2f, 0.2f), 12);
-                Path(grid, enemy.CurrentPath, enemy.PathIndex, enemy.Position, new Color(0.3f, 1f, 0.4f));
                 TextMeshProUGUI label = Label();
                 Vector3 screen = camera.WorldToScreenPoint(enemy.Position + Vector2.up * 1.6f);
                 RectTransformUtility.ScreenPointToLocalPointInRectangle(canvasRect, screen, null, out Vector2 local);
                 label.rectTransform.anchoredPosition = local;
-                label.text = "#" + enemy.Id + " " + enemy.State + "\n게이지 " + enemy.Gauge.ToString("F0") + " 의심 " + enemy.Suspicion.Value.ToString("F0") + " " + SuspicionMeter.TensionKo(enemy.Tension);
+                label.text = "#" + enemy.Id + " " + enemy.State + "\n게이지 " + enemy.Gauge.ToString("F0") + " 의심 " + enemy.Suspicion.ToString("F0") + " " + SuspicionMeter.TensionKo(enemy.Tension);
                 label.color = stateColor;
             }
             Circle(game.Player.Position, 0.45f, new Color(0.3f, 0.6f, 1f), 12);

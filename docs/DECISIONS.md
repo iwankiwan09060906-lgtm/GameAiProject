@@ -91,3 +91,10 @@
 - 2026-11-11 (플레이 피드백) 야간 투시 배터리는 충전되지 않게 했고(쓴 만큼 줄어듦) HUD에 늘 표시한다. 화면은 녹색 덧칠·노이즈를 진하게, 전역광 배율을 0.35로 올렸다.
 - 2026-12-01 (브랜치 통합) feature/main = feat/MVP + feature/map. map 쪽 `.meta` 78개에 남아 있던 stash 충돌 표시는 씬이 참조하는 "Updated upstream" GUID로 정리했다. `Game.unity`는 빌드 도구가 만드는 파일이라 MVP 것을 유지했다. ProjectSettings(클라우드 프로젝트 ID)·manifest는 MVP 것을 유지하고, map이 추가한 `com.unity.ai.inference`·`com.unity.pipeline`은 쓰는 코드가 없어 넣지 않았다.
 - 2026-12-01 (브랜치 통합) feature/nulltrace-enemy-ai는 `Assets/NullTraceAI/`(별도 asmdef·네임스페이스 `NullTrace.AI`)에 독립 모듈로 합쳤고 게임 코드와 연결하지 않았다. 이 모듈은 Physics2D·자체 Update를 쓰므로 게임 적 AI에 쓸 때는 `AI/` 구조(Tick·Rng·격자 DDA)로 옮겨 구현한다. `Demo/TextMesh Pro`는 기본 TMP와 GUID가 겹치는 복사본이라 지웠다.
+- 2026-12-01 (NullTrace 적용) 적 AI를 NullTrace `EnemyAgent`로 바꿨다. 옛 FSM(`EnemyBrain`·`CombatTree`)과 그 테스트는 지웠다. 게임 `EnemyState`는 목표를 바꾼 표시 이름이다(교전 준비 → 추격, 공격 → 교전, 업무·복귀 → 순찰).
+- 2026-12-01 (NullTrace 적용) NullTrace는 Collider2D 벽이 필요해 `NullTraceWorld`가 이동을 막는 칸(벽·창문·엄폐물, 문 제외)을 가로 줄 단위 BoxCollider2D로, 문은 문마다 BoxCollider2D + AiDoor2D로 만든다(레이어 8 AiObstacle). NullTrace 격자는 벽에 닿은 칸을 막으므로 1m 문을 지나가도록 AI 칸을 0.25m, 몸 반경을 0.12m로 둔다.
+- 2026-12-01 (NullTrace 적용) 적 시야 차폐는 `SightCheck`로 게임 격자 DDA + 연막을 쓴다(창문·낮은 엄폐물 너머는 보인다). 소리 감쇠는 NullTrace(거리·Collider 벽 개수)를 쓰고, 대사용 PerceptionEvent만 기존 게임 소리 전파로 낸다.
+- 2026-12-01 (NullTrace 적용) 일시정지가 Time.timeScale을 건드리지 않으므로 NullTrace를 수동 Tick으로 돌린다(`ManualTick`). 소리 발생 시각은 `NullTraceWorld.Now`, 수동 모드의 소리 수신 시각은 Unity 시각 대신 발생 시각을 쓴다.
+- 2026-12-01 (NullTrace 적용) 시체·혈흔·탄피·무기·문 상태·소등·동료 쓰러짐·무전 무응답 단서는 NullTrace 기억에 총성(50점) 종류 단서로 넣고 세기 = 게임 점수/50(최대 1)로 둔다. 같은 게임 이벤트는 같은 NullTrace 사건 번호를 쓴다.
+- 2026-12-01 (NullTrace 적용) NullTrace 순찰은 한 회차로 끝나므로 `PatrolCompleted` 때 다시 `StartPatrol()`해 계속 돈다. 추적 반경(PursuitRadius)은 시야(14~18m)보다 좁으면 보이는 적에 대응하지 못해 20m로 둔다. 무전은 경비병·소총병 모두 한 채널을 쓴다(외침 범위 구분 없음).
+- 2026-12-01 (NullTrace 적용) 사라진 기존 기능: 웅크림·달리기에 따른 발견 속도 배율(발소리 크기로만 반영), 첫 발 지연, 엄폐 찾기·재장전 중 엄폐, 적끼리 밀어내기, 디버그 경로 선. 필요하면 NullTrace 쪽 선택 기능으로 추가한다.

@@ -3,6 +3,7 @@
     "rootNamespace": "GameAi.Tests",
     "references": [
         "GameAi.Runtime",
+        "NullTrace.AI.Runtime",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

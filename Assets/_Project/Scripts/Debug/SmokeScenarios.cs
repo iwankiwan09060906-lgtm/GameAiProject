@@ -65,7 +65,7 @@ namespace GameAi
             yield return Frames(3);
             scripted.State.FirePressed = true;
             yield return new WaitForSeconds(1.2f);
-            Log($"총소리 뒤 적{target.Id} 상태 {target.State}, 의심도 {target.Suspicion.Value:F0}");
+            Log($"총소리 뒤 적{target.Id} 상태 {target.State}, 의심도 {target.Suspicion:F0}");
             Check("총소리에 조사·추격으로 반응", target.State != EnemyState.Patrol);
             yield return Shot("ai_01_heard");
 
@@ -367,8 +367,8 @@ namespace GameAi
             yield return Frames(3);
             scripted.State.DecoyPressed = true;
             yield return new WaitForSeconds(2f);
-            Log($"유인탄 뒤 적{target.Id} 상태 {target.State}, 의심도 {target.Suspicion.Value:F0}");
-            Check("유인탄 소리에 반응", target.State != EnemyState.Patrol || target.Suspicion.Value > 0f);
+            Log($"유인탄 뒤 적{target.Id} 상태 {target.State}, 의심도 {target.Suspicion:F0}");
+            Check("유인탄 소리에 반응", target.State != EnemyState.Patrol || target.Suspicion > 0f);
         }
 
         System.Collections.Generic.IEnumerable<LightSwitch> FindSwitches()

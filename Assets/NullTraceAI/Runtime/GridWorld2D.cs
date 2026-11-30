@@ -137,6 +137,17 @@ namespace NullTrace.AI
         }
 
         /// <summary>
+        /// 격자 내용은 그대로이고 실제 Collider 상태만 바뀌었을 때(열 수 있는 문의 개폐) 호출한다.
+        /// Revision만 올려 적이 경로를 다시 계산하게 한다. 지도가 바뀌는 변경에는 Rebuild를 쓴다.
+        /// </summary>
+        public void MarkChanged()
+        {
+            Physics2D.SyncTransforms();
+            if (Map != null) Revision++;
+            else Rebuild();
+        }
+
+        /// <summary>
         /// XY 월드 좌표 position이 들어 있는 격자 칸 번호 cell을 구한다. 지도 밖/미준비 상태면 false다.
         /// '어느 칸인가'만 답하며, 그 칸이 벽인지 통행 가능한지는 Map.IsWalkable로 따로 확인해야 한다.
         /// </summary>

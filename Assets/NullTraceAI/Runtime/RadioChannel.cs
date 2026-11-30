@@ -62,7 +62,9 @@ namespace NullTrace.AI
             }
             return true;
         }
-        private void Update() => Deliver(Time.timeAsDouble);
+        // 게임이 NPC Tick 안에서 Deliver(GameTime)로 전달할 때 true. Unity 시각 기준 자동 전달을 끈다.
+        [System.NonSerialized] public bool ManualTick;
+        private void Update() { if (!ManualTick) Deliver(Time.timeAsDouble); }
         /// <summary>수동 테스트에서는 모든 NPC와 같은 게임 시각을 준다. 일시정지 중에는 진행하지 않는다.</summary>
         public void Deliver(double gameTime)
         {

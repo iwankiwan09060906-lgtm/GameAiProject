@@ -19,5 +19,6 @@
   "nav": { "recalc_min_interval_s": 0.3, "blocked_s": 0.5, "chase_move_cells": 3, "retry_delay_s": 1.0, "max_retry": 3,
            "door_open_wait_s": 0.5, "max_paths_per_frame": 2 },
   "passage": { "overlap_after_s": 2.0 },
-  "perception_phase_count": 4
+  "perception_phase_count": 4,
+  "nulltrace": { "cell_m": 0.25, "agent_radius_m": 0.12, "obstacle_layer": 8, "dim_light": 0.5, "radio_delay_s": 0.5 }
 }

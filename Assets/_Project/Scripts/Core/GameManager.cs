@@ -53,7 +53,8 @@ namespace GameAi // 게임의 AI 및 핵심 로직들을 묶어둔 네임스페�
         PlayerNoise playerNoise;
         CanSystem cans;
         EventTypeTable eventTable;
-        AStarPathfinder nav;
+        // NullTrace AI가 감지하는 플레이어 입력(생존·조도). 위치는 플레이어 Transform
+        NullTrace.AI.EnemyTarget playerAiTarget;
         AiDirector director;
         BarkPicker barks;
         BarkView barkView;
@@ -221,9 +222,8 @@ namespace GameAi // 게임의 AI 및 핵심 로직들을 묶어둔 네임스페�
             fx.Init(catalog, config); // 이펙트 관련 에셋과 설정을 초기화합니다.
 
             SpawnPlayer(world); // 플레이어 캐릭터를 맵에 생성합니다.
-            nav = new AStarPathfinder(map.Grid, config.view.enemy_radius_m);
             director = gameObject.AddComponent<AiDirector>();
-            director.Init(map.Grid, nav, aiConfig, enemyConfig.move, eventTable, targets, doors, Player, difficultyMult);
+            director.Init(map.Grid, aiConfig, eventTable, targets, doors, Player, playerAiTarget, difficultyMult);
             SpawnEnemies(world); // 적 캐릭터들을 맵에 생성합니다.
             SpawnDoors(world, lighting); // 문 객체들을 맵에 생성하고 조명 시스템과 연결합니다.
 
@@ -266,6 +266,8 @@ namespace GameAi // 게임의 AI 및 핵심 로직들을 묶어둔 네임스페�
             cans = new CanSystem(map.Grid, map.Cans, aiConfig.clue.can_cooldown_s);
             SpawnCans(world);
             ApplyUsualOpenDoors();
+            // 문 열림 상태까지 정해진 뒤 NullTrace 월드(벽·문 Collider2D 격자)를 만들고 적 AI를 시작한다
+            director.StartAi(NullTraceWorld.Create(world, map.Grid, doors, aiConfig, enemyConfig.move, difficultyMult));
             barkView = new BarkView(ui, catalog, worldCamera, aiConfig.bark);
             barks = gameObject.AddComponent<BarkPicker>();
             barks.Init(director, barkConfig, eventTable, aiConfig.bark, barkView, IsEnemyOnScreen, () => (Vector2)worldCamera.transform.position, 0.5f, 6f);
@@ -293,6 +295,7 @@ namespace GameAi // 게임의 AI 및 핵심 로직들을 묶어둔 네임스페�
             health.Init(target, weaponConfig.player.hp, weaponConfig.player.armor, view, config.fx.hit_flash_s, true, "corpse_player"); // 체력, 방어력, 피격 플래시 효과 시간, 사망 시 생성될 시체 스프라이트 등을 세팅합니다.
             Player = go.AddComponent<PlayerController>(); // 최종적으로 플레이어를 조작하는 컨트롤러 스크립트를 붙입니다.
             Player.Init(map.Grid, config.player, targets, target, health, view); // 플레이어 이동, 타겟 데이터, 체력, 뷰를 하나로 묶어 초기화합니다.
+            playerAiTarget = go.AddComponent<NullTrace.AI.EnemyTarget>(); // 적 AI(NullTrace)가 보는 대상
         }
 
         // 맵 JSON의 enemies를 읽어 스폰 번호에 해당하는 칸에 적을 세운다

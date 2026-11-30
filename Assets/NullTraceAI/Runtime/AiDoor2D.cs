@@ -66,7 +66,8 @@ namespace NullTrace.AI
             if (IsOpen == open) return true;
             if (!open && !CanCloseWithoutNpc()) return false;
             DoorCollider.enabled = !open;
-            Changed();
+            // NPC가 열 수 있는 문 칸은 열림/닫힘 모두 계획상 통행 가능이라 격자가 같다. 큰 맵의 전체 재구축을 피한다.
+            Changed(!CanNpcOpen);
             return true;
         }
 
@@ -92,10 +93,11 @@ namespace NullTrace.AI
             Changed();
         }
 
-        private void Changed()
+        private void Changed(bool rebuildMap = true)
         {
             // Rebuild 내부에서 SyncTransforms까지 처리한 뒤 알리므로 수신자는 새 지도/충돌 상태를 읽는다.
-            if (World) World.Rebuild();
+            if (World && rebuildMap) World.Rebuild();
+            else if (World) World.MarkChanged();
             StateChanged?.Invoke(this);
         }
 

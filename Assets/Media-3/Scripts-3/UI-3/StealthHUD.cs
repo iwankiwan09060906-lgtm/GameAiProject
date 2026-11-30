@@ -146,7 +146,7 @@ public sealed class StealthHUD : MonoBehaviour
             if (enemy == null || enemy.IsDead)
                 continue;
 
-            float value = enemy.Suspicion.Value;
+            float value = enemy.Suspicion;
 
             if (value > highestSuspicion)
                 highestSuspicion = value;

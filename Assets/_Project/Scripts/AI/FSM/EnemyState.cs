@@ -1,6 +1,6 @@
 namespace GameAi
 {
-    // 적의 상태 6가지(7.7 FSM 전환 표). Phase 5에서 EnemyBrain이 전환을 맡는다.
-    // 순찰 → 조사 → 추격/교전 → 수색 → 순찰로 돌아오는 흐름이고, 체력이 0이면 어느 상태에서든 사망
+    // 적 상태 6가지(대사·HUD·미션·로그가 읽는 표시용 이름). 판단은 NullTrace EnemyAgent의 목표(EnemyGoal)가 하고,
+    // NullTraceMapping.StateOf가 목표를 이 이름으로 바꾼다: 업무·복귀 → 순찰, 확인 → 조사, 수색 → 수색, 교전 준비 → 추격, 공격 → 교전
     public enum EnemyState { Patrol, Investigate, Chase, Engage, Search, Dead }
 }

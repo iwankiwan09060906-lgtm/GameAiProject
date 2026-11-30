@@ -22,6 +22,10 @@ namespace NullTrace.AI
         public int PatrolRouteVersion = 1;
         [Tooltip("(0,0,0,0)이면 World.Bounds. 다른 값은 양수 크기의 월드 XY 사각형이어야 합니다.")]
         public Rect PatrolArea, PursuitArea, PostReturnArea;
+        // 게임이 Tick(dt)을 직접 부를 때 true. 자동 Update를 끄고 소리 수신 시각도 GameTime 기준으로 맞춘다.
+        [NonSerialized] public bool ManualTick;
+        // 시야 차폐 검사를 바꿀 때 지정한다(예: 게임 격자 DDA·연막). null이면 World의 Collider2D 차폐를 쓴다.
+        [NonSerialized] public Func<Vector2, Vector2, bool> SightCheck;
 
         public EnemyState State { get; private set; }
         public EnemyGoal CurrentGoal { get; private set; } = EnemyGoal.Idle;
@@ -107,6 +111,7 @@ namespace NullTrace.AI
         private void OnEnable() => ResetAgent();
         private void Update()
         {
+            if (ManualTick) return;
             automaticTick = true;
             try { Tick(Time.deltaTime); }
             finally { automaticTick = false; }
@@ -290,7 +295,7 @@ namespace NullTrace.AI
             {
                 Vector2 position = Target.transform.position;
                 IsTargetVisible = AiMath.IsFinite(position) && AiMath.InView(transform.position, FacingDirection,
-                    position, Profile.ViewDistance(Target.Light), Profile.ViewAngle) && World.HasLineOfSight(transform.position, position);
+                    position, Profile.ViewDistance(Target.Light), Profile.ViewAngle) && ClearSight(transform.position, position);
                 if (IsTargetVisible)
                 {
                     memory.SetCurrentSighting(Target.ObservationId);
@@ -316,7 +321,8 @@ namespace NullTrace.AI
                 sound.OccurredAt, sound.OccurredAt + Profile.SoundMemorySeconds, 0, GetInstanceID(), 0, strength, 1);
             // 소리 발행자의 Update가 먼저 실행되면 이 NPC의 마지막 Tick은 한 프레임 전이다.
             // 실제 수신 시각과 수동 시계 중 큰 값을 쓰되 원본 발생 시각/만료는 그대로 둔다.
-            double receivedAt = System.Math.Max(GameTime, Time.timeAsDouble);
+            // 수동 Tick에서는 Unity 시각이 게임 일시정지 중에도 흐르므로 원본 발생 시각을 쓴다.
+            double receivedAt = System.Math.Max(GameTime, ManualTick ? sound.OccurredAt : Time.timeAsDouble);
             if (memory.Receive(report, receivedAt, true))
             { HeardNoiseCount++; Radio?.Send(this, report, receivedAt); forceDecision = true; }
         }
@@ -514,7 +520,8 @@ namespace NullTrace.AI
         }
         private bool HasCurrentSight() => IsUsable(Target) && World && World.IsReady && Profile
             && AiMath.InView(transform.position, FacingDirection, Target.transform.position, Profile.ViewDistance(Target.Light), Profile.ViewAngle)
-            && World.HasLineOfSight(transform.position, Target.transform.position);
+            && ClearSight(transform.position, Target.transform.position);
+        private bool ClearSight(Vector2 from, Vector2 to) => SightCheck != null ? SightCheck(from, to) : World.HasLineOfSight(from, to);
         private bool Speak(string line, bool requireSight = false, bool requireNoSight = false)
         {
             if (!Profile || string.IsNullOrEmpty(line) || !speech.TrySpeak(line, GameTime, Profile.SpeechInterval, Profile.SameSpeechInterval)) return false;
