@@ -10,6 +10,8 @@ namespace GameAi
     public sealed class MainMenuBootstrap : MonoBehaviour
     {
         [SerializeField] AssetCatalog catalog;
+        // feature/map 메인 메뉴(MainMenuUI)를 쓸 때 true. 기본 메뉴 그림·버튼은 만들지 않고 세션·화면·음악·자동 실행만 맡는다
+        [SerializeField] bool externalMenu;
 
         GameConfig config;
         UiRoot ui;
@@ -32,16 +34,19 @@ namespace GameAi
             // 게임 씬에서 숨긴 커서를 메뉴에서는 다시 보인다
             Cursor.visible = true;
             Cursor.lockState = CursorLockMode.None;
-            BuildBackground();
-            ui = new UiRoot(config, transform);
-            Widgets.EnsureEventSystem(transform);
             audioManager = AudioManager.Create(transform, catalog, config.audio.ambience_fade_s);
             audioManager.PlayBgm("bgm_menu");
-            BuildMain();
-            BuildSelect();
-            settings = new SettingsOverlay(ui.Rect, catalog) { OnVolumeChanged = audioManager.ApplyVolumes };
-            credits = new CreditsScreen(ui.Rect, catalog);
-            if (GameSession.LoadStatus == SaveLoadStatus.CorruptNeedsConsent) BuildConsent();
+            if (!externalMenu)
+            {
+                BuildBackground();
+                ui = new UiRoot(config, transform);
+                Widgets.EnsureEventSystem(transform);
+                BuildMain();
+                BuildSelect();
+                settings = new SettingsOverlay(ui.Rect, catalog) { OnVolumeChanged = audioManager.ApplyVolumes };
+                credits = new CreditsScreen(ui.Rect, catalog);
+                if (GameSession.LoadStatus == SaveLoadStatus.CorruptNeedsConsent) BuildConsent();
+            }
             // -smoke로 실행하면 메뉴를 건너뛰고 바로 게임으로
             string[] args = System.Environment.GetCommandLineArgs();
             int scenario = System.Array.IndexOf(args, "-scenario");
@@ -207,7 +212,7 @@ namespace GameAi
         void Update()
         {
             audioManager.Tick();
-            if (Input.GetKeyDown(KeyCode.Escape))
+            if (!externalMenu && Input.GetKeyDown(KeyCode.Escape))
             {
                 if (settings.IsOpen) settings.Close();
                 else if (credits.IsOpen) credits.Close();

@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-2D 탑뷰 전술 잠입 슈팅 게임 (Unity 6000.3.24f1, URP 2D, Windows). 단일 기준 문서는 `docs/MASTER_PROMPT.md`이고, **적 AI는 NullTrace AI(`Assets/NullTraceAI/`)가 기준**이다.
+2D 탑뷰 전술 잠입 슈팅 게임 (Unity 6000.3.24f1, URP 2D, Windows). 단일 기준 문서는 `docs/MASTER_PROMPT.md`이고, **적 AI는 NullTrace AI(`Assets/NullTraceAI/`)**, **맵·맵 에셋·UI는 feature/map(`Assets/Media-3/`)이 기준**이다.
 
 ## 문서 우선순위
 1. 적 AI(감지·기억·판단·순찰·추적·복귀·경로·무전)는 `docs/NullTraceAI/Docs/AI.md`, `IntegrationContract.md`, `Integration.md`가 우선한다. MASTER_PROMPT·요구사항의 옛 FSM·게이지·경보 규칙보다 앞선다
@@ -8,14 +8,17 @@
 3. `docs/요구사항 정의서.md` — 팀 결정 #1~#32 (바뀌면 여기부터 고친다)
 4. `docs/DB설계.md` — 월드 이벤트 22종·Qwen 상황 대사 기능 정의와 데이터 표
 5. `docs/기능 정의서.md` — 기능별 동작 규칙
-6. `docs/ASSET_DIRECTION.md` + `docs/reference/*.png` — 화면 모습(색·배치·연출)의 기준
+6. 맵·UI 모습은 `Assets/Media-3/scenes-3`의 씬(MAP-1, MainMenu, HUD, pause, result, DIA)이 기준. `docs/ASSET_DIRECTION.md` + `docs/reference/*.png`는 그 밖(캐릭터·효과·소리)의 기준
 
 문서에 없는 것은 가장 단순한 방식으로 정하고 `docs/DECISIONS.md`에 한 줄로 적는다. 사용자에게 되묻지 않는다.
 
 ## 작업 규칙
 - Phase 순서대로, Phase마다 완료 조건 확인 후 `phase-N: 요약`으로 커밋한다.
-- 외부 에셋은 `Assets/_Project/`에 들어 있고 파일 목록은 `docs/ASSET_DIRECTION.md` 3장이 기준이다. 파일이 빠져도 실행되어야 한다(코드 생성 스프라이트·톤). 같은 이름 파일로 덮어쓰면 교체된다.
-- 씬·프리팹은 손으로 만들지 않고 `Assets/_Project/Editor/ProjectBuilder.cs`(`Tools/Build Project`)로 생성한다. NullTrace의 Demo·Sandbox 씬·프리팹은 검증용이며 게임에 쓰지 않는다.
+- 맵·UI 에셋은 `Assets/Media-3/`, 그 밖의 외부 에셋은 `Assets/_Project/`에 있고 후자의 파일 목록은 `docs/ASSET_DIRECTION.md` 3장이 기준이다. 파일이 빠져도 실행되어야 한다(코드 생성 스프라이트·톤). 같은 이름 파일로 덮어쓰면 교체된다.
+- 실행 씬(`_Project/Scenes/MainMenu`, `Game`)은 손으로 만들지 않고 `Assets/_Project/Editor/ProjectBuilder.cs`(`Tools/Build Project`)로 생성한다. 빌더는 `Assets/Media-3/scenes-3`의 UI 씬에서 설정이 끝난 오브젝트(카메라 제외)를 옮겨 넣는다. NullTrace의 Demo·Sandbox 씬·프리팹은 검증용이며 게임에 쓰지 않는다.
+- 맵은 feature/map이 손으로 만든 맵 씬(예: `MAP-1.unity`)이 원본이다. `missions.json`의 `"scene"`에 적힌 씬을 `MapSceneExporter`(빌더가 같이 실행, `Tools/Export Scene Maps`)가 판정 격자 JSON(`Config/maps/<id>.json`, 0.5m 칸: 벽 타일 #, 문 D, Collider 있는 소품 c)과 그림 프리팹(`_Project/Resources/Maps/<id>.prefab`)으로 바꾼다. 맵 씬을 고쳤으면 빌더를 다시 돌린다.
+- 적 수·종류·순찰·조명·시작점·목표·미션은 맵 JSON에서 고친다(`enemies`, `lights`, `rows`의 P/T/X/숫자). 다시 뽑아도 고친 값은 유지된다. 처음 뽑을 때만 검증을 통과하는 임시 배치를 넣는다.
+- feature/map UI 스크립트(Assembly-CSharp)는 `MapUiBridge`(`IGameScreens` 구현)로 게임과 잇는다. `GameAi.Runtime`이 Assembly-CSharp를 참조하게 만들지 않는다. 연결부가 없으면 기본(MVP) UI로 돈다.
 - 범위 밖 기능(MASTER_PROMPT 2.2, 15장)은 만들지 않는다.
 
 ## 적 AI 구조 (NullTrace)

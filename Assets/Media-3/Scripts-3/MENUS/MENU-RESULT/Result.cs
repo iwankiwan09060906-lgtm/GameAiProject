@@ -19,6 +19,9 @@ public sealed class Result : MonoBehaviour
     [SerializeField] private Result_C centerUI;
     [SerializeField] private Result_R rightUI;
 
+    [Tooltip("시작할 때 바로 보일지. 결과 화면 단독 시험용")]
+    [SerializeField] private bool openOnStart = true;
+
     [Header("테스트 데이터")]
     [SerializeField] private string mapName = "작전 지역";
     [SerializeField] private string missionType = "clear";
@@ -61,9 +64,8 @@ public sealed class Result : MonoBehaviour
         CreateCanvas();
         BuildUI();
 
-        // 독립 테스트용 자동 표시.
-        // 실제 게임 연결 시 팀장이 결과 호출 시점에 열도록 변경한다.
-        SetOpen(true);
+        // 독립 테스트용 자동 표시. 게임 씬에서는 ProjectBuilder가 끄고, 결과가 나올 때 MapUiBridge가 연다
+        SetOpen(openOnStart);
     }
 
     private void CreateEventSystem()
@@ -264,6 +266,8 @@ public sealed class Result : MonoBehaviour
         if (resultRoot != null)
             resultRoot.SetActive(open);
     }
+
+    public bool IsOpen => resultRoot != null && resultRoot.activeSelf;
 
     private Image CreateImage(
         string objectName,

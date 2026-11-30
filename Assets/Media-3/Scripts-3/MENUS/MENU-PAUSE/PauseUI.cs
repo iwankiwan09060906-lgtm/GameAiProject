@@ -74,6 +74,12 @@ public class PauseUI : MonoBehaviour
     [SerializeField] private UnityEvent onRedeployRequested = new UnityEvent();
     [SerializeField] private UnityEvent onStopOperationRequested = new UnityEvent();
 
+    // 게임 연결부(MapUiBridge)가 코드로 기능을 잇는 통로
+    public UnityEvent OnResumeRequested => onResumeRequested;
+    public UnityEvent OnRedeployRequested => onRedeployRequested;
+    public UnityEvent OnStopOperationRequested => onStopOperationRequested;
+    public bool IsOpen => pauseRoot != null && pauseRoot.activeSelf;
+
     [SerializeField] private UnityEvent<float> onMasterVolumeChanged = new UnityEvent<float>();
     [SerializeField] private UnityEvent<float> onBgmVolumeChanged = new UnityEvent<float>();
     [SerializeField] private UnityEvent<float> onSfxVolumeChanged = new UnityEvent<float>();

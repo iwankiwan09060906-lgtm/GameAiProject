@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace GameAi.Tests
 {
-    // 맵 JSON 파싱(줄 순서·문자 해석·순찰 중첩 배열), 맵 1이 규격을 지키는지,
+    // 맵 JSON 파싱(줄 순서·문자 해석·순찰 중첩 배열), 맵 1(feature/map MAP-1 씬에서 뽑은 맵)이 규격을 지키는지,
     // 그림자 상자 합치기, 상호작용 대상 고르기를 확인한다
     public class MapTests
     {
@@ -84,10 +84,9 @@ namespace GameAi.Tests
         [Test]
         public void 맵1은_규격을_지킨다()
         {
-            // 40m x 30m. 칸이 0.5m라 격자는 80 x 60칸
+            // 크기는 MAP-1 씬에서 정해진다. 칸은 0.5m
             ParsedMap map = LoadMap01(out MapData data);
-            Assert.AreEqual(40f, map.Grid.Width * map.Grid.CellSize, 1e-4f);
-            Assert.AreEqual(30f, map.Grid.Height * map.Grid.CellSize, 1e-4f);
+            Assert.AreEqual(0.5f, map.Grid.CellSize, 1e-4f);
             Assert.AreEqual(4, data.enemies.Length);
             Assert.AreEqual(4, map.Spawns.Count);
             Assert.AreEqual(data.rows.Length, data.floor_rows.Length);
@@ -111,15 +110,13 @@ namespace GameAi.Tests
         }
 
         [Test]
-        public void 맵1의_소품_그림은_장식_이름_규칙을_따른다()
+        public void 맵1은_MAP1_씬의_그림_프리팹을_쓴다()
         {
             LoadMap01(out MapData data);
-            Assert.Greater(data.props.Length, 100);
-            foreach (MapProp prop in data.props)
-            {
-                StringAssert.StartsWith("deco_", prop.sprite);
-                Assert.IsTrue(AssetNames.IsKnown(prop.sprite, false), prop.sprite);
-            }
+            Assert.AreEqual("Assets/Media-3/scenes-3/MAP-1.unity", data.scene);
+            Assert.AreEqual("Maps/map_01", data.art);
+            Assert.IsNotNull(Resources.Load<GameObject>(data.art), "Tools/Build Project로 그림 프리팹을 만들어야 합니다");
+            CollectionAssert.IsEmpty(data.props);
         }
 
         [Test]

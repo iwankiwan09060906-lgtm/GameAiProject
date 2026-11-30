@@ -34,6 +34,9 @@ namespace GameAi
         [OptionalKey] public MapProp[] props = new MapProp[0];
         // 평소 열려 있는 문 위치(m). 시작할 때 열린 채로 놓이고 문 기대 상태의 기준이 된다(7.21)
         [OptionalKey] public MapPoint[] open_doors = new MapPoint[0];
+        // 손으로 만든 맵 씬에서 뽑은 맵이면 그 그림 프리팹(Resources 경로)과 원본 씬. 그림이 있으면 MapLoader 대신 쓴다
+        [OptionalKey] public string art = "";
+        [OptionalKey] public string scene = "";
     }
 
     // 장식 소품 하나

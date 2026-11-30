@@ -69,6 +69,8 @@ namespace GameAi // 게임의 AI 및 핵심 로직들을 묶어둔 네임스페�
         PauseMenu pauseMenu;
         SettingsOverlay settings;
         ResultScreen resultScreen;
+        // feature/map UI 연결부. 있으면 기본 HUD·일시정지·결과 화면 대신 쓴다
+        IGameScreens screens;
         QwenBarkSource qwen;
         bool resultShown;
         bool smokeMode;
@@ -208,7 +210,14 @@ namespace GameAi // 게임의 AI 및 핵심 로직들을 묶어둔 네임스페�
             var world = new GameObject("World").transform; // "World"라는 빈 부모 게임오브젝트를 만듭니다.
             world.SetParent(transform, false); // GameManager가 붙은 오브젝트의 자식으로 "World"를 집어넣어 계층 구조를 정리합니다.
 
-            new MapLoader(catalog).Build(map, mapData, config, world); // 벽, 바닥 등 맵의 정적 환경 오브젝트들을 생성해 World 아래 배치합니다.
+            // 손으로 만든 맵 씬(feature/map)에서 뽑은 그림이 있으면 그것을 놓고, 없으면 격자로 바닥·벽을 그린다
+            GameObject art = string.IsNullOrEmpty(mapData.art) ? null : Resources.Load<GameObject>(mapData.art);
+            if (art != null) Instantiate(art, world, false);
+            else
+            {
+                if (!string.IsNullOrEmpty(mapData.art)) Debug.LogWarning("[Map] 맵 그림 프리팹이 없어 기본 타일로 그립니다: " + mapData.art);
+                new MapLoader(catalog).Build(map, mapData, config, world); // 벽, 바닥 등 맵의 정적 환경 오브젝트들을 생성해 World 아래 배치합니다.
+            }
             var lighting = new MapLighting(catalog, config.lighting, world); // 맵의 조명 시스템 객체를 만듭니다.
             lighting.Build(map, mapData); // 조명과 그림자 데이터를 계산하고 생성합니다.
             mapLighting = lighting;
@@ -480,6 +489,8 @@ namespace GameAi // 게임의 AI 및 핵심 로직들을 묶어둔 네임스페�
             settings = new SettingsOverlay(ui.Rect, catalog) { OnVolumeChanged = audioManager.ApplyVolumes };
             pauseMenu = new PauseMenu(ui.Rect, catalog, settings, () => barks.History);
             resultScreen = new ResultScreen(ui.Rect, catalog, SceneFlow.Restart, LoadNextMission, SceneFlow.LoadMainMenu);
+            foreach (MonoBehaviour behaviour in FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None))
+                if (behaviour is IGameScreens found) { screens = found; break; }
 
             var qwenConfig = ConfigLoader.Load<QwenConfig>("qwen.json");
             qwen = new QwenBarkSource(qwenConfig, barks, barkConfig, eventTable, BuildBarkContext, () => (Vector2)worldCamera.transform.position, config.fixed_seed_enabled || SceneFlow.ForceFixedSeed);
@@ -622,15 +633,18 @@ namespace GameAi // 게임의 AI 및 핵심 로직들을 묶어둔 네임스페�
             return maps.Length > 0 && maps[maps.Length - 1].id != mapData.id;
         }
 
-        public void SetPaused(bool open) { pauseMenu.SetOpen(open); }
+        public void SetPaused(bool open) { if (screens != null) screens.SetPauseOpen(open); else pauseMenu.SetOpen(open); }
+        bool PauseOpen { get { return screens != null ? screens.PauseOpen : pauseMenu.IsOpen; } }
+        bool ResultOpen { get { return screens != null ? screens.ResultOpen : resultScreen.IsOpen; } }
+        public string MapName { get { return mapData != null ? mapData.name : ""; } }
 
         // 창이 포커스를 잃으면 일시정지(자동 확인 실행은 제외)
         void OnApplicationFocus(bool focused)
         {
             if (focused || smokeMode || !ready || pauseMenu == null) return;
-            if (mission.State == MissionManager.Running && !dialogue.IsActive && !resultScreen.IsOpen) pauseMenu.SetOpen(true);
+            if (mission.State == MissionManager.Running && !dialogue.IsActive && !ResultOpen) SetPaused(true);
         }
-        public bool ResultVisible { get { return resultScreen != null && resultScreen.IsOpen; } }
+        public bool ResultVisible { get { return resultScreen != null && ResultOpen; } }
 
         // 일시정지·대화·결과 화면·HUD·소리(일시정지 중에도 돈다)
         void TickScreens()
@@ -642,10 +656,10 @@ namespace GameAi // 게임의 AI 및 핵심 로직들을 묶어둔 네임스페�
                 bool advance = Input.GetKeyDown(KeyCode.Space) || Input.GetMouseButtonDown(0);
                 dialogue.Tick(unscaled, advance, number);
             }
-            else if (Input.GetKeyDown(KeyCode.Escape) && !resultScreen.IsOpen)
+            else if (Input.GetKeyDown(KeyCode.Escape) && !ResultOpen)
             {
                 if (settings.IsOpen) settings.Close();
-                else pauseMenu.SetOpen(!pauseMenu.IsOpen);
+                else SetPaused(!PauseOpen);
             }
             qwen.SetPaused(paused || inDialogue);
             if (mission.State == MissionManager.Result && !resultShown)
@@ -657,16 +671,17 @@ namespace GameAi // 게임의 AI 및 핵심 로직들을 묶어둔 네임스페�
                     newRecord = GameSession.Data.Submit(mission.MakeRecord(SceneFlow.SelectedDifficulty));
                     if (newRecord) GameSession.Save();
                 }
-                resultScreen.Show(mission, newRecord, HasNextMission(), GameSession.LastSaveFailed);
+                if (screens != null) screens.ShowResult(mission, newRecord, HasNextMission(), GameSession.LastSaveFailed);
+                else resultScreen.Show(mission, newRecord, HasNextMission(), GameSession.LastSaveFailed);
             }
             hud.Tick();
             Vector2Int cell = map.Grid.WorldToCell(Player.Position);
             audioManager.SetAmbience(map.Grid.GetFloor(cell.x, cell.y) == FloorType.Outdoor, director.GustActive);
             audioManager.Tick();
-            bool overlay = paused || dialogue.IsActive || resultScreen.IsOpen;
+            bool overlay = paused || dialogue.IsActive || ResultOpen;
             Cursor.visible = overlay;
             crosshair.gameObject.SetActive(!overlay);
-            hud.gameObject.SetActive(!dialogue.IsActive);
+            hud.gameObject.SetActive(screens == null && !dialogue.IsActive);
         }
 
         // 문이 바뀌면 그 문 반경 안 조명만 밝기를 다시 계산(7.17)

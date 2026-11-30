@@ -16,6 +16,10 @@ public sealed class Result_R : MonoBehaviour
     [SerializeField] private UnityEvent onRedeployRequested = new UnityEvent();
     [SerializeField] private UnityEvent onWithdrawRequested = new UnityEvent();
 
+    // 게임 연결부(MapUiBridge)가 코드로 기능을 잇는 통로
+    public UnityEvent OnRedeployRequested => onRedeployRequested;
+    public UnityEvent OnWithdrawRequested => onWithdrawRequested;
+
     [Header("효과음")]
     [SerializeField] private AudioClip hoverSound;
     [SerializeField] private AudioClip clickSound;

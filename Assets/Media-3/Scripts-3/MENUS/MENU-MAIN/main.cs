@@ -54,6 +54,9 @@ public class MainMenuUI : MonoBehaviour
     [Header("맵 씬 이름")]
     [SerializeField] private string[] mapSceneNames = new string[4];
 
+    [Header("맵 ID (씬 이름이 비어 있으면 이 맵으로 게임 씬을 연다)")]
+    [SerializeField] private string[] mapIds = { "map_01", "map_02", "map_03", "map_04" };
+
     // -----------------------------------------------------
     // 무기고 - 주 무장
     // -----------------------------------------------------
@@ -1278,25 +1281,24 @@ public class MainMenuUI : MonoBehaviour
 
     private void LoadMap(int index)
     {
-        if (mapSceneNames == null ||
-            index < 0 ||
-            index >= mapSceneNames.Length)
+        string sceneName = mapSceneNames != null && index >= 0 && index < mapSceneNames.Length
+            ? mapSceneNames[index]
+            : null;
+
+        if (!string.IsNullOrEmpty(sceneName))
         {
-            Debug.LogWarning("맵 씬 이름이 설정되지 않았습니다.");
+            SceneManager.LoadScene(sceneName);
             return;
         }
 
-        string sceneName = mapSceneNames[index];
-
-        if (string.IsNullOrEmpty(sceneName))
+        // 씬 이름이 없으면 팀장 MVP 흐름(Game 씬 + 선택한 맵 ID)으로 연다
+        if (mapIds == null || index < 0 || index >= mapIds.Length || string.IsNullOrEmpty(mapIds[index]))
         {
-            Debug.LogWarning(
-                "맵 " + (index + 1) + "의 씬 이름이 비어 있습니다."
-            );
+            Debug.LogWarning("맵 " + (index + 1) + "의 씬 이름과 맵 ID가 모두 비어 있습니다.");
             return;
         }
 
-        SceneManager.LoadScene(sceneName);
+        GameAi.SceneFlow.LoadGame(mapIds[index]);
     }
 
     // =====================================================

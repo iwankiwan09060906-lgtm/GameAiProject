@@ -23,6 +23,10 @@ namespace GameAi.EditorTools
         const string TmpPackage = "Packages/com.unity.ugui/Package Resources/TMP Essential Resources.unitypackage";
         const string BuildOutput = "Build/Game.exe";
 
+        // feature/map UI 씬. 설정(폰트·그림)이 끝난 오브젝트를 생성 씬으로 옮겨 쓴다
+        const string MapUiFolder = "Assets/Media-3/scenes-3";
+        static readonly string[] GameUiScenes = { "HUD.unity", "pause.unity", "result.unity", "DIA.unity" };
+
         [MenuItem("Tools/Build Project")]
         public static void BuildProject()
         {
@@ -44,6 +48,7 @@ namespace GameAi.EditorTools
             // 창이 포커스를 잃어도 멈추지 않게 한다(자동 확인 실행이 멈추는 원인). 실제 플레이는 GameManager가 일시정지 메뉴를 연다
             PlayerSettings.runInBackground = true;
             AssetCatalogBuilder.Build();
+            MapSceneExporter.ExportAll();
             CreateMainMenuScene();
             CreateGameScene(config);
             RegisterScenes();
@@ -114,6 +119,9 @@ namespace GameAi.EditorTools
             var menu = bootstrap.AddComponent<MainMenuBootstrap>();
             var serializedMenu = new SerializedObject(menu);
             serializedMenu.FindProperty("catalog").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AssetCatalog>(AssetCatalogBuilder.CatalogPath);
+            // feature/map 메인 메뉴가 있으면 그것을 화면으로 쓰고 기본 메뉴는 세션·음악·자동 실행만 맡는다
+            bool external = ImportRoots(scene, MapUiFolder + "/MainMenu.unity").Count > 0;
+            serializedMenu.FindProperty("externalMenu").boolValue = external;
             serializedMenu.ApplyModifiedPropertiesWithoutUndo();
             CreateCamera(null);
             EditorSceneManager.SaveScene(scene, MainMenuPath);
@@ -137,7 +145,53 @@ namespace GameAi.EditorTools
             serialized.FindProperty("worldCamera").objectReferenceValue = camera;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
+            AddMapUi(scene);
             EditorSceneManager.SaveScene(scene, GamePath);
+        }
+
+        // feature/map HUD·일시정지·결과·대화 UI를 옮기고 연결부(MapUiBridge)를 둔다. 없으면 기본 UI로 돈다
+        static void AddMapUi(Scene scene)
+        {
+            var moved = new System.Collections.Generic.List<GameObject>();
+            foreach (string file in GameUiScenes) moved.AddRange(ImportRoots(scene, MapUiFolder + "/" + file));
+            if (moved.Count == 0) return;
+            foreach (GameObject root in moved)
+                foreach (MonoBehaviour behaviour in root.GetComponentsInChildren<MonoBehaviour>(true))
+                {
+                    if (behaviour == null) continue;
+                    string type = behaviour.GetType().Name;
+                    // Esc 시험용 입력은 GameManager의 Esc 처리와 겹친다
+                    if (type == "PauseUITestHotkey") Object.DestroyImmediate(behaviour);
+                    else if (type == "Result")
+                    {
+                        var result = new SerializedObject(behaviour);
+                        result.FindProperty("openOnStart").boolValue = false;
+                        result.ApplyModifiedPropertiesWithoutUndo();
+                    }
+                }
+            System.Type bridge = System.Type.GetType("MapUiBridge, Assembly-CSharp");
+            if (bridge != null) new GameObject("MapUiBridge", bridge);
+            else Debug.LogWarning("[ProjectBuilder] MapUiBridge를 찾지 못해 feature/map 일시정지·결과 화면이 게임과 이어지지 않습니다.");
+        }
+
+        // 다른 씬의 루트 오브젝트(카메라 제외)를 지금 씬으로 옮긴다. 원본 씬 파일은 저장하지 않아 그대로다
+        static System.Collections.Generic.List<GameObject> ImportRoots(Scene target, string scenePath)
+        {
+            var moved = new System.Collections.Generic.List<GameObject>();
+            if (!File.Exists(scenePath))
+            {
+                Debug.LogWarning("[ProjectBuilder] UI 씬이 없어 기본 UI를 씁니다: " + scenePath);
+                return moved;
+            }
+            Scene source = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive);
+            foreach (GameObject root in source.GetRootGameObjects())
+            {
+                if (root.GetComponentInChildren<Camera>(true) != null) continue;
+                SceneManager.MoveGameObjectToScene(root, target);
+                moved.Add(root);
+            }
+            EditorSceneManager.CloseScene(source, true);
+            return moved;
         }
 
         // 정사영 카메라 + 픽셀 퍼펙트 카메라(960x540 기준, PPU 32)

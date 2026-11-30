@@ -161,6 +161,9 @@ namespace GameAi
 
         // eliminate(소탕), steal(자료 탈취), steal_exit(탈취 후 탈출)
         public string mission = "eliminate";
+
+        // 이 맵을 뽑아낼 손으로 만든 맵 씬(feature/map). 비우면 JSON 그대로 쓴다(Tools/Export Scene Maps)
+        [OptionalKey] public string scene = "";
     }
 
     [Serializable]
