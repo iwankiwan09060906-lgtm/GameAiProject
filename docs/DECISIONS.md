@@ -90,3 +90,4 @@
 - 2026-11-11 (플레이 피드백) 유인탄을 연막탄으로 바꿨다. 이벤트 코드는 `SND_DECOY`를 그대로 쓰고 이름만 "연막탄 터지는 소리"로 바꿨다(22종 유지). 연기는 `Art/cloud.png` 3덩이, 짙기 0.5 이상인 연기가 적의 플레이어 시선을 가린다. 플레이어 시야는 가리지 않는다.
 - 2026-11-11 (플레이 피드백) 야간 투시 배터리는 충전되지 않게 했고(쓴 만큼 줄어듦) HUD에 늘 표시한다. 화면은 녹색 덧칠·노이즈를 진하게, 전역광 배율을 0.35로 올렸다.
 - 2026-12-01 (브랜치 통합) feature/main = feat/MVP + feature/map. map 쪽 `.meta` 78개에 남아 있던 stash 충돌 표시는 씬이 참조하는 "Updated upstream" GUID로 정리했다. `Game.unity`는 빌드 도구가 만드는 파일이라 MVP 것을 유지했다. ProjectSettings(클라우드 프로젝트 ID)·manifest는 MVP 것을 유지하고, map이 추가한 `com.unity.ai.inference`·`com.unity.pipeline`은 쓰는 코드가 없어 넣지 않았다.
+- 2026-12-01 (브랜치 통합) feature/nulltrace-enemy-ai는 `Assets/NullTraceAI/`(별도 asmdef·네임스페이스 `NullTrace.AI`)에 독립 모듈로 합쳤고 게임 코드와 연결하지 않았다. 이 모듈은 Physics2D·자체 Update를 쓰므로 게임 적 AI에 쓸 때는 `AI/` 구조(Tick·Rng·격자 DDA)로 옮겨 구현한다. `Demo/TextMesh Pro`는 기본 TMP와 GUID가 겹치는 복사본이라 지웠다.
