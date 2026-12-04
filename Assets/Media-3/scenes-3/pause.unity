@@ -176,11 +176,13 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ce993cfb245740247809af016a1ed73e, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PauseUI
-  hudFont: {fileID: 11400000, guid: dccec26223ad6c3488bca2d9c93a41d4, type: 2}
+  hudFont: {fileID: 11400000, guid: 6c09fad8be4aecf418f7a0dc5bf52599, type: 2}
   weaponImages:
-  - {fileID: 0}
-  - {fileID: 0}
-  - {fileID: 0}
+  - {fileID: 21300000, guid: 1db1445cad084174297ec9be05d97ef8, type: 3}
+  - {fileID: 21300000, guid: 84a159f0a929a0744b794a39f3abf069, type: 3}
+  - {fileID: 21300000, guid: 0396c5ebc9880df459499039503dda1d, type: 3}
+  ammoSingleImage: {fileID: 21300000, guid: 88caa13367ab0c04f93d8535781eea89, type: 3}
+  ammoBurstImage: {fileID: 21300000, guid: 1e878f979f54666419ee143b563e911f, type: 3}
   controlActions:
   - "\uC774\uB3D9"
   - "\uC870\uC900"
@@ -190,22 +192,16 @@ MonoBehaviour:
   - "\uC77C\uC2DC \uC815\uC9C0"
   controlKeys:
   - W / A / S / D
-  - "\uB9C8\uC6B0\uC2A4"
+  - "\uB9C8\uC6B0\uC2A4 \uCEE4\uC11C"
   - "\uB9C8\uC6B0\uC2A4 \uC88C\uD074\uB9AD"
   - R
-  - E
-  - ESC
-  - ESC
-  - ESC
-  - ESC
-  - ESC
-  - ESC
+  - Space
   - ESC
   extraControlActions:
   - "\uB2EC\uB9AC\uAE30"
   - "\uC549\uAE30"
   - "\uBB34\uAE30 \uBCC0\uACBD"
-  - "\uC720\uC778\uD0C4"
+  - "\uC5F0\uB9C9\uD0C4"
   - "\uC57C\uAC04 \uD22C\uC2DC\uACBD"
   - "\uADFC\uC811 \uC81C\uC555"
   extraControlKeys:
@@ -215,9 +211,11 @@ MonoBehaviour:
   - G
   - N
   - F
-  hoverSound: {fileID: 0}
-  clickSound: {fileID: 0}
+  hoverSound: {fileID: 8300000, guid: 2347b3fbe113ee541ae2cdbadd660a7c, type: 3}
+  clickSound: {fileID: 8300000, guid: 196ee1d00862ef8438a8252196afc91f, type: 3}
+  volumePreviewSound: {fileID: 8300000, guid: 5bd8bfcb8cc6c764cbfc77064d23de56, type: 3}
   soundVolume: 0.7
+  bgmPreviewSound: {fileID: 8300000, guid: 883addc435fc5d04eb8a5457d424c2e3, type: 3}
   onResumeRequested:
     m_PersistentCalls:
       m_Calls: []
@@ -236,6 +234,7 @@ MonoBehaviour:
   onSfxVolumeChanged:
     m_PersistentCalls:
       m_Calls: []
+  backgroundMusicSource: {fileID: 0}
 --- !u!1 &1934111211
 GameObject:
   m_ObjectHideFlags: 0

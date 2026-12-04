@@ -1,2 +1,15 @@
 fileFormatVersion: 2
 guid: 21525ff6338bde04d9088f68535d485d
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - hudFont: {fileID: 11400000, guid: 6c09fad8be4aecf418f7a0dc5bf52599, type: 2}
+  - suspicionImage: {fileID: 4293805302409454627, guid: fbceb39cc4a0dc54f9001747a5d05fb2, type: 3}
+  - soundImage: {fileID: -1610284355660106019, guid: 7887cf28873ff7741a109198b32e08c7, type: 3}
+  - soundWaveImage: {fileID: -2888039805054595746, guid: 7887cf28873ff7741a109198b32e08c7, type: 3}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

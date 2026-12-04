@@ -5,11 +5,14 @@ MonoImporter:
   serializedVersion: 2
   defaultReferences:
   - gameManager: {instanceID: 0}
+  - hudFont: {fileID: 11400000, guid: 6c09fad8be4aecf418f7a0dc5bf52599, type: 2}
   - pistolImage: {fileID: 21300000, guid: af59afbfd58fad240815e40712dc5692, type: 3}
   - silencedPistolImage: {fileID: 21300000, guid: 7943cb264e1ab8f4fbea61d8b6d53239, type: 3}
   - rifleImage: {fileID: 21300000, guid: 0396c5ebc9880df459499039503dda1d, type: 3}
-  - smokeImage: {fileID: 21300000, guid: 4ec49e6716935ac48994ad6ce88c186e, type: 3}
-  - nvgImage: {instanceID: 0}
+  - ammoSingleImage: {fileID: 21300000, guid: fe36416d4337d4045a09b68981c75307, type: 3}
+  - ammoBurstImage: {fileID: 21300000, guid: 1e878f979f54666419ee143b563e911f, type: 3}
+  - smokeImage: {fileID: 21300000, guid: a140fd12e7026dc478d4f9806225bb09, type: 3}
+  - nvgImage: {fileID: -2931539118861278768, guid: 3cc140200b2bd4642ba25dccb2e1b312, type: 3}
   executionOrder: 0
   icon: {instanceID: 0}
   userData: 

@@ -16,6 +16,12 @@ public class PauseUI : MonoBehaviour
     [Header("무기 정보")]
     [SerializeField] private Sprite[] weaponImages = new Sprite[3];
 
+
+    [Header("탄약 발사 방식 이미지")]
+    [SerializeField] private Sprite ammoSingleImage;
+    [SerializeField] private Sprite ammoBurstImage;
+
+
     [Header("기본 조작")]
     [SerializeField]
     private string[] controlActions =
@@ -65,9 +71,12 @@ public class PauseUI : MonoBehaviour
     [Header("효과음")]
     [SerializeField] private AudioClip hoverSound;
     [SerializeField] private AudioClip clickSound;
+    [SerializeField] private AudioClip volumePreviewSound;
 
     [Range(0f, 1f)]
     [SerializeField] private float soundVolume = 0.7f;
+    [Header("음량 미리 듣기")]
+    [SerializeField] private AudioClip bgmPreviewSound;
 
     [Header("기능 연결")]
     [SerializeField] private UnityEvent onResumeRequested = new UnityEvent();
@@ -101,6 +110,11 @@ public class PauseUI : MonoBehaviour
     private Canvas pauseCanvas;
     private GameObject pauseRoot;
     private AudioSource audioSource;
+    private bool previewingBgm;
+
+    // 맵에 배치한 배경 음악
+    [Header("배경 음악")]
+    [SerializeField] private AudioSource backgroundMusicSource;
 
     private GameManager gameManager;
     private PauseUI_C equipmentPanel;
@@ -135,7 +149,22 @@ public class PauseUI : MonoBehaviour
         }
 
         if (pauseRoot != null)
+        {
             pauseRoot.SetActive(open);
+        }
+
+        // 일시 정지 메뉴가 열리면 배경 음악 정지
+        if (backgroundMusicSource != null)
+        {
+            if (open)
+            {
+                backgroundMusicSource.Pause();
+            }
+            else
+            {
+                backgroundMusicSource.UnPause();
+            }
+        }
     }
 
     private void CreateAudioSource()
@@ -156,6 +185,45 @@ public class PauseUI : MonoBehaviour
                 soundVolume * Mathf.Clamp01(sfxVolume)
             );
         }
+    }
+
+    // 음량 슬라이더를 누르면 미리 듣기 시작
+    internal void StartVolumePreview(bool isBgm)
+    {
+        if (audioSource == null)
+            return;
+
+        AudioClip previewClip = isBgm
+            ? bgmPreviewSound
+            : volumePreviewSound;
+
+        if (previewClip == null)
+            return;
+
+        audioSource.Stop();
+        previewingBgm = isBgm;
+
+        audioSource.clip = previewClip;
+        audioSource.loop = false;
+
+        UpdateVolumePreviewVolume();
+
+        audioSource.Play();
+    }
+
+    // 슬라이더를 움직이는 동안 미리 듣기 음량만 변경
+    internal void UpdateVolumePreviewVolume()
+    {
+        if (audioSource == null)
+            return;
+
+        float masterVolume = Mathf.Clamp01(GameSession.Settings.master);
+
+        float subVolume = previewingBgm
+            ? Mathf.Clamp01(GameSession.Settings.bgm)
+            : Mathf.Clamp01(GameSession.Settings.sfx);
+
+        audioSource.volume = soundVolume * masterVolume * subVolume;
     }
 
     private void CreateCanvas()
@@ -482,6 +550,32 @@ public class PauseUI : MonoBehaviour
         }
 
         return null;
+    }
+
+    // 여기부터 추가
+    internal Sprite GetAmmoIndicatorImage(int index)
+    {
+        return index == 2 ? ammoBurstImage : ammoSingleImage;
+    }
+
+    internal int GetWeaponMagazineCurrent(int index)
+    {
+        WeaponSlot slot = GetWeaponSlot(index);
+        return slot != null ? slot.Mag : 0;
+    }
+
+    internal int GetWeaponMagazineMaximum(int index)
+    {
+        WeaponSlot slot = GetWeaponSlot(index);
+        return slot != null && slot.Def != null
+            ? slot.Def.mag_size
+            : 0;
+    }
+
+    internal int GetWeaponReserveAmmo(int index)
+    {
+        WeaponSlot slot = GetWeaponSlot(index);
+        return slot != null ? slot.Reserve : 0;
     }
 
     private WeaponSlot GetWeaponSlot(int index)

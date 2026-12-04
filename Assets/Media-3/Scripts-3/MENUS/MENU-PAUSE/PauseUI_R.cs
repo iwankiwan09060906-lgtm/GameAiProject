@@ -1,6 +1,7 @@
 
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using TMPro;
 using UnityEngine.Events;
 using GameAi;
@@ -46,32 +47,37 @@ public class PauseUI_R : MonoBehaviour
             new Vector2(0.92f, 0.91f)
         );
 
-        // 저장된 설정값을 슬라이더에 반영
+        // 전체 음량: 효과음 미리 듣기
         CreateVolumeRow(
             section,
             "전체 음량",
             0.73f, 0.81f,
             0.69f, 0.73f,
             GameSession.Settings.master,
-            owner.MasterVolumeChanged
+            owner.MasterVolumeChanged,
+            false
         );
 
+        // 배경 음악: BGM 미리 듣기
         CreateVolumeRow(
             section,
             "배경 음악",
             0.61f, 0.69f,
             0.57f, 0.61f,
             GameSession.Settings.bgm,
-            owner.BgmVolumeChanged
+            owner.BgmVolumeChanged,
+            true
         );
 
+        // 효과음: 효과음 미리 듣기
         CreateVolumeRow(
             section,
             "효과음",
             0.49f, 0.57f,
             0.45f, 0.49f,
             GameSession.Settings.sfx,
-            owner.SfxVolumeChanged
+            owner.SfxVolumeChanged,
+            false
         );
 
         // 기본 조작 제목
@@ -132,7 +138,8 @@ public class PauseUI_R : MonoBehaviour
         float sliderBottom,
         float sliderTop,
         float initialValue,
-        UnityAction<float> volumeAction)
+        UnityAction<float> volumeAction,
+        bool isBgmPreview)
     {
         owner.CreateText(
             label + "_Label",
@@ -234,18 +241,33 @@ public class PauseUI_R : MonoBehaviour
 
         slider.minValue = 0f;
         slider.maxValue = 100f;
-
-        // 저장된 값으로 초기화
-        // 이벤트 등록 전에 설정하므로 초기화 과정에서 저장 이벤트가 발생하지 않음
-        slider.value = initialPercent;
-
         slider.direction = Slider.Direction.LeftToRight;
 
+        // 저장된 값으로 초기화
+        slider.value = initialPercent;
+
+        // 슬라이더를 누를 때 미리 듣기를 한 번만 시작
+        EventTrigger trigger = sliderObject.AddComponent<EventTrigger>();
+
+        EventTrigger.Entry pointerDown = new EventTrigger.Entry();
+        pointerDown.eventID = EventTriggerType.PointerDown;
+
+        pointerDown.callback.AddListener(data =>
+        {
+            owner.StartVolumePreview(isBgmPreview);
+        });
+
+        trigger.triggers.Add(pointerDown);
+
+        // 드래그 중에는 음량만 실시간 변경
         slider.onValueChanged.AddListener(value =>
         {
             valueText.text = Mathf.RoundToInt(value) + "%";
 
-            volumeAction?.Invoke(value / 100f);
+            float volume = value / 100f;
+
+            volumeAction?.Invoke(volume);
+            owner.UpdateVolumePreviewVolume();
         });
     }
 

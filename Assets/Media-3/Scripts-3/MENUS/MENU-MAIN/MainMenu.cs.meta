@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: b410b8d7c5cd0de4985c4bb8da6a4305
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - inspectorHudFont: {fileID: 11400000, guid: 6c09fad8be4aecf418f7a0dc5bf52599, type: 2}
+  - hoverSoundClip: {fileID: 8300000, guid: 2347b3fbe113ee541ae2cdbadd660a7c, type: 3}
+  - clickSound: {fileID: 8300000, guid: 196ee1d00862ef8438a8252196afc91f, type: 3}
+  - backSound: {fileID: 8300000, guid: 21371a70db6ac6546975989322d8e524, type: 3}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

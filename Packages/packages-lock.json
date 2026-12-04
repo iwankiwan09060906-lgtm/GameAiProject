@@ -216,8 +216,6 @@
       "dependencies": {},
       "url": "https://packages.unity.com"
     },
-<<<<<<< Updated upstream
-=======
     "com.unity.pipeline": {
       "version": "1.0.0",
       "depth": 0,
@@ -232,7 +230,6 @@
       },
       "url": "https://packages.unity.com"
     },
->>>>>>> Stashed changes
     "com.unity.render-pipelines.core": {
       "version": "17.3.0",
       "depth": 1,

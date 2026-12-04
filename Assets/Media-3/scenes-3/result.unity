@@ -266,6 +266,7 @@ GameObject:
   m_Component:
   - component: {fileID: 898728691}
   - component: {fileID: 898728692}
+  - component: {fileID: 898728693}
   m_Layer: 0
   m_Name: res
   m_TagString: Untagged
@@ -300,23 +301,31 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 8935baa8e7ac9474b9ba420d64d469f4, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Result
-  hudFont: {fileID: 11400000, guid: dccec26223ad6c3488bca2d9c93a41d4, type: 2}
+  hudFont: {fileID: 11400000, guid: 6c09fad8be4aecf418f7a0dc5bf52599, type: 2}
   leftUI: {fileID: 0}
   centerUI: {fileID: 0}
   rightUI: {fileID: 0}
-  mapName: "\uC791\uC804 \uC9C0\uC5ED"
-  missionType: clear
-  difficulty: "\uBCF4\uD1B5"
-  missionSuccess: 1
-  kills: 8
-  totalEnemies: 12
-  detections: 2
-  stolen: 1
-  remainingHp: 75
-  remainingArmor: 40
-  operationTime: 05:32
-  bestRecord: 04:58
-  isNewRecord: 0
+--- !u!114 &898728693
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 898728690}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 42996b542c1a55f4aa0e37d124cecd5d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::Result_R
+  onRedeployRequested:
+    m_PersistentCalls:
+      m_Calls: []
+  onWithdrawRequested:
+    m_PersistentCalls:
+      m_Calls: []
+  hoverSound: {fileID: 8300000, guid: 2347b3fbe113ee541ae2cdbadd660a7c, type: 3}
+  clickSound: {fileID: 8300000, guid: 196ee1d00862ef8438a8252196afc91f, type: 3}
+  soundVolume: 0.7
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

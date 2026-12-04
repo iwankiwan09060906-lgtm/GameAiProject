@@ -1,2 +1,14 @@
 fileFormatVersion: 2
 guid: abe30843ec2753d4b858f3fde8a9c6be
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - audioSource: {instanceID: 0}
+  - openSound: {fileID: 8300000, guid: 3d34293135a8b1644be61ca4579bd7c9, type: 3}
+  - closeSound: {fileID: 8300000, guid: f3756c1ff34c24345a7df21625373c0f, type: 3}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

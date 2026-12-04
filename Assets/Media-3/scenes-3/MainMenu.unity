@@ -266,6 +266,8 @@ GameObject:
   m_Component:
   - component: {fileID: 1072142304}
   - component: {fileID: 1072142305}
+  - component: {fileID: 1072142307}
+  - component: {fileID: 1072142306}
   m_Layer: 0
   m_Name: main
   m_TagString: Untagged
@@ -299,39 +301,61 @@ MonoBehaviour:
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: b410b8d7c5cd0de4985c4bb8da6a4305, type: 3}
   m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::MainMenuUI
-  hudFont: {fileID: 11400000, guid: 6c09fad8be4aecf418f7a0dc5bf52599, type: 2}
-  koreanFallbackFont: {fileID: 11400000, guid: 6c09fad8be4aecf418f7a0dc5bf52599, type: 2}
+  m_EditorClassIdentifier: Assembly-CSharp::MainMenu
+  inspectorHudFont: {fileID: 11400000, guid: 6c09fad8be4aecf418f7a0dc5bf52599, type: 2}
   gameTitle: GAME TITLE
+  hoverSoundClip: {fileID: 8300000, guid: 2347b3fbe113ee541ae2cdbadd660a7c, type: 3}
+  clickSound: {fileID: 8300000, guid: 196ee1d00862ef8438a8252196afc91f, type: 3}
+  backSound: {fileID: 8300000, guid: 21371a70db6ac6546975989322d8e524, type: 3}
+  inspectorSoundVolume: 0.7
+--- !u!114 &1072142306
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1072142302}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7cc10d152957e3e4b8726dc44bddb10c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MainMenu_Map
   mapImages:
-  - {fileID: 0}
-  - {fileID: 0}
   - {fileID: 0}
   - {fileID: 0}
   mapNames:
   - "\uB9F5 01 - \uC801 \uC18C\uD0D5"
   - "\uB9F5 02 - \uC790\uB8CC \uD0C8\uCDE8"
-  - "\uB9F5 03 - \uD0C8\uCDE8 \uD6C4 \uD0C8\uCD9C"
-  - "\uB9F5 04 - \uCD5C\uC885 \uC18C\uD0D5"
   mapSceneNames:
   - 
   - 
-  - 
-  - 
+  mapSelectSound: {fileID: 8300000, guid: 92eb6a75ef106f94295272006ef2e11a, type: 3}
+--- !u!114 &1072142307
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1072142302}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: dc2f5da4bfc8acd488f3bb2b28f05547, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::MainMenu_Gun
   weaponNames:
   - P9
   - P9SD
   - AR-30
   weaponImages:
-  - {fileID: 21300000, guid: 8b5f82b771e0f4749862adcc53fce46e, type: 3}
-  - {fileID: 21300000, guid: 7943cb264e1ab8f4fbea61d8b6d53239, type: 3}
-  - {fileID: 21300000, guid: 8de5859a0856fa74fb2ce220f74339c4, type: 3}
+  - {fileID: 21300000, guid: 1db1445cad084174297ec9be05d97ef8, type: 3}
+  - {fileID: 21300000, guid: 84a159f0a929a0744b794a39f3abf069, type: 3}
+  - {fileID: 21300000, guid: 0396c5ebc9880df459499039503dda1d, type: 3}
   ammoSingleImage: {fileID: 21300000, guid: 88caa13367ab0c04f93d8535781eea89, type: 3}
   ammoBurstImage: {fileID: 21300000, guid: 1e878f979f54666419ee143b563e911f, type: 3}
   magazineCurrent: 0f0000000f0000001e000000
   magazineMaximum: 0f0000000f0000001e000000
   reserveAmmo: 2d0000002d0000005a000000
-  smokeImage: {fileID: 21300000, guid: a140fd12e7026dc478d4f9806225bb09, type: 3}
+  smokeImage: {fileID: 21300000, guid: e9d6dc49802fd90488450b8b228b3b98, type: 3}
   nvgImage: {fileID: -2931539118861278768, guid: 3cc140200b2bd4642ba25dccb2e1b312, type: 3}
   smokeCount: 2
   nvgBatterySeconds: 60
@@ -370,11 +394,6 @@ MonoBehaviour:
     \uD655\uBCF4\uC5D0 \uC0AC\uC6A9\uD569\uB2C8\uB2E4."
   - "\uC758\uC2EC\uB3C4 : \uC801\uC774 \uD50C\uB808\uC774\uC5B4\uB97C \uC778\uC9C0\uD558\uAC70\uB098
     \uC758\uC2EC\uD558\uB294 \uC815\uB3C4\uB97C \uB098\uD0C0\uB0C5\uB2C8\uB2E4."
-  hoverSound: {fileID: 0}
-  clickSound: {fileID: 0}
-  mapSelectSound: {fileID: 0}
-  backSound: {fileID: 0}
-  soundVolume: 0.7
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

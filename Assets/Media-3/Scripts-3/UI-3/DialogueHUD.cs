@@ -2,25 +2,20 @@
 using UnityEngine;
 using UnityEngine.UI;
 using TMPro;
-using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Text;
 using GameAi;
 
-// 팀장님 MVP DialogueBox의 실제 대사를 읽어 표시하는 커스텀 대화 HUD
+[DisallowMultipleComponent]
 public class DialogueHUD : MonoBehaviour
 {
+    // =========================================================
+    // 1. Inspector 설정
+    // =========================================================
+
     [Header("폰트")]
     [SerializeField] private TMP_FontAsset hudFont;
-
-    [Header("캐릭터 이미지")]
-    [SerializeField] private Sprite playerPortrait;
-    [SerializeField] private Sprite commanderPortrait;
-
-    [Header("미리보기 설정")]
-    [SerializeField] private bool previewMode = false;
-    [SerializeField] private float previewInterval = 2.5f;
 
     private static readonly Color PanelColor =
         new Color32(23, 29, 36, 245);
@@ -30,6 +25,10 @@ public class DialogueHUD : MonoBehaviour
 
     private static readonly Color TextColor =
         new Color32(235, 239, 235, 255);
+
+    // =========================================================
+    // 2. HUD UI 참조
+    // =========================================================
 
     private Canvas canvas;
 
@@ -46,13 +45,20 @@ public class DialogueHUD : MonoBehaviour
     private TMP_Text continueText;
     private TMP_Text choicesText;
 
-    private Coroutine previewCoroutine;
+    // =========================================================
+    // 3. MVP 대화 시스템 연결
+    // =========================================================
 
-    // MVP 원본 대화 시스템
     private DialogueBox sourceDialogue;
     private CanvasGroup sourceCanvasGroup;
 
-    // DialogueBox 내부 데이터를 읽기 위한 Reflection
+    private bool addedCanvasGroup;
+
+    private float originalAlpha;
+    private bool originalInteractable;
+    private bool originalBlocksRaycasts;
+
+    // DialogueBox 내부 필드
     private FieldInfo portraitField;
     private FieldInfo nameTextField;
     private FieldInfo lineTextField;
@@ -60,55 +66,83 @@ public class DialogueHUD : MonoBehaviour
     private FieldInfo lineIndexField;
     private FieldInfo choiceTextsField;
 
+    private bool reflectionInitialized;
+    private bool reflectionValid;
     private bool connectionErrorLogged;
 
-    private readonly string[] previewMessages =
-    {
-        "작전 구역 진입을 확인했다.",
-        "주변 적의 움직임을 주의해.",
-        "목표를 확인하고 임무를 진행해."
-    };
+    private float nextConnectionSearchTime;
+
+    // =========================================================
+    // 4. 화면 갱신 캐시
+    // =========================================================
+
+    private DialogueDef lastCurrent;
+    private int lastLineIndex = -1;
+
+    private bool lastPlayerSpeaking;
+    private bool hasSpeakerState;
+
+    private readonly StringBuilder choiceBuilder =
+        new StringBuilder();
+
+    // =========================================================
+    // 5. 초기화 및 업데이트
+    // =========================================================
 
     private void Start()
     {
         CreateHUD();
 
-        if (previewMode)
-        {
-            previewCoroutine = StartCoroutine(PreviewDialogue());
-        }
-        else
-        {
-            HideDialogue();
-            TryConnectToMVP();
-        }
+        HideDialogue();
+
+        TryConnectToMVP();
     }
 
     private void Update()
     {
-        if (previewMode)
-            return;
-
-        // GameManager와 DialogueBox가 생성되는 시점이 다를 수 있으므로
-        // 연결되지 않았다면 계속 탐색한다.
+        // DialogueBox 연결 전에는 일정 간격으로만 탐색한다.
         if (sourceDialogue == null)
         {
-            TryConnectToMVP();
+            if (Time.unscaledTime >= nextConnectionSearchTime)
+                TryConnectToMVP();
+
             return;
         }
 
         MirrorMVPDialogue();
     }
 
-    // GameManager가 관리하는 기존 DialogueBox 연결
+    // =========================================================
+    // 6. MVP DialogueBox 연결
+    // =========================================================
+
     private void TryConnectToMVP()
     {
-        GameManager manager = FindFirstObjectByType<GameManager>();
+        nextConnectionSearchTime = Time.unscaledTime + 1f;
+
+        GameManager manager =
+            FindFirstObjectByType<GameManager>();
 
         if (manager == null || manager.Dialogue == null)
             return;
 
+        // Reflection 필드는 한 번만 확인한다.
+        if (!reflectionInitialized)
+            InitializeReflection();
+
+        if (!reflectionValid)
+            return;
+
         sourceDialogue = manager.Dialogue;
+
+        HideSourceDialogue();
+
+        Debug.Log("[DialogueHUD] MVP DialogueBox 연결 완료.");
+    }
+
+    private void InitializeReflection()
+    {
+        reflectionInitialized = true;
 
         System.Type type = typeof(DialogueBox);
 
@@ -142,30 +176,28 @@ public class DialogueHUD : MonoBehaviour
             BindingFlags.Instance | BindingFlags.NonPublic
         );
 
-        // 실제 MVP 소스의 필드가 변경되었을 경우 오류 표시
-        if (portraitField == null ||
-            nameTextField == null ||
-            lineTextField == null ||
-            currentField == null ||
-            lineIndexField == null ||
-            choiceTextsField == null)
+        reflectionValid =
+            portraitField != null &&
+            nameTextField != null &&
+            lineTextField != null &&
+            currentField != null &&
+            lineIndexField != null &&
+            choiceTextsField != null;
+
+        if (!reflectionValid && !connectionErrorLogged)
         {
-            if (!connectionErrorLogged)
-            {
-                Debug.LogError(
-                    "[DialogueHUD] MVP DialogueBox 연결 실패. " +
-                    "원본 필드 이름을 확인해야 합니다."
-                );
+            Debug.LogError(
+                "[DialogueHUD] MVP DialogueBox 연결 실패. " +
+                "원본 필드 이름을 확인해야 합니다."
+            );
 
-                connectionErrorLogged = true;
-            }
-
-            sourceDialogue = null;
-            return;
+            connectionErrorLogged = true;
         }
+    }
 
-        // 기존 MVP 대화창은 숨기되 DialogueBox 자체는 유지한다.
-        // 따라서 GameManager의 Tick과 대사 진행은 그대로 작동한다.
+    // 기존 MVP 대화창은 숨기고 내부 대화 시스템은 유지한다.
+    private void HideSourceDialogue()
+    {
         sourceCanvasGroup =
             sourceDialogue.GetComponent<CanvasGroup>();
 
@@ -173,16 +205,23 @@ public class DialogueHUD : MonoBehaviour
         {
             sourceCanvasGroup =
                 sourceDialogue.gameObject.AddComponent<CanvasGroup>();
+
+            addedCanvasGroup = true;
         }
+
+        originalAlpha = sourceCanvasGroup.alpha;
+        originalInteractable = sourceCanvasGroup.interactable;
+        originalBlocksRaycasts = sourceCanvasGroup.blocksRaycasts;
 
         sourceCanvasGroup.alpha = 0f;
         sourceCanvasGroup.interactable = false;
         sourceCanvasGroup.blocksRaycasts = false;
-
-        Debug.Log("[DialogueHUD] MVP DialogueBox 연결 완료.");
     }
 
-    // MVP에서 현재 출력 중인 대사를 읽어 HUD에 반영
+    // =========================================================
+    // 7. MVP 대화 내용 반영
+    // =========================================================
+
     private void MirrorMVPDialogue()
     {
         if (sourceDialogue == null || !sourceDialogue.IsActive)
@@ -218,34 +257,94 @@ public class DialogueHUD : MonoBehaviour
             return;
         }
 
-        // 현재 대사의 화자 ID
+        bool newLine =
+            lastCurrent != current ||
+            lastLineIndex != lineIndex;
+
+        // 현재 대사의 화자 확인
         string speakerId = current.lines[lineIndex].speaker;
 
-        // 플레이어 대사만 왼쪽, 나머지는 오른쪽에 표시
         bool playerSpeaking = speakerId == "player";
 
-        // 기존 MVP에서 사용 중인 이름과 초상화를 그대로 가져온다.
-        ShowDialogue(
+        UpdateSpeaker(
             playerSpeaking,
             sourceName.text,
-            sourceLine.text,
             sourcePortrait.sprite
         );
 
-        // 기존 DialogueBox의 타이핑 진행도를 그대로 반영
-        dialogueText.maxVisibleCharacters =
-            sourceLine.maxVisibleCharacters;
+        // 대사 내용은 변경되었을 때만 갱신한다.
+        if (newLine || dialogueText.text != sourceLine.text)
+        {
+            dialogueText.text = sourceLine.text;
+            dialogueText.maxVisibleCharacters = int.MaxValue;
+        }
 
-        // 기존 MVP 선택지를 그대로 읽어 표시
+        // MVP의 타이핑 진행 상태 반영
+        if (dialogueText.maxVisibleCharacters !=
+            sourceLine.maxVisibleCharacters)
+        {
+            dialogueText.maxVisibleCharacters =
+                sourceLine.maxVisibleCharacters;
+        }
+
+        lastCurrent = current;
+        lastLineIndex = lineIndex;
+
         RefreshChoices();
+
+        if (!canvas.gameObject.activeSelf)
+            canvas.gameObject.SetActive(true);
     }
 
-    // 기존 DialogueBox의 선택지 표시 상태를 복사
+    // =========================================================
+    // 8. 화자 정보 갱신
+    // =========================================================
+
+    private void UpdateSpeaker(
+        bool playerSpeaking,
+        string speakerName,
+        Sprite portrait)
+    {
+        GameObject targetArea =
+            playerSpeaking ? playerArea : commanderArea;
+
+        GameObject otherArea =
+            playerSpeaking ? commanderArea : playerArea;
+
+        if (!hasSpeakerState ||
+            lastPlayerSpeaking != playerSpeaking)
+        {
+            targetArea.SetActive(true);
+            otherArea.SetActive(false);
+
+            lastPlayerSpeaking = playerSpeaking;
+            hasSpeakerState = true;
+        }
+
+        Image targetImage =
+            playerSpeaking ? playerImage : commanderImage;
+
+        TMP_Text targetName =
+            playerSpeaking ? playerNameText : commanderNameText;
+
+        if (targetImage.sprite != portrait)
+            targetImage.sprite = portrait;
+
+        bool hasPortrait = portrait != null;
+
+        if (targetImage.enabled != hasPortrait)
+            targetImage.enabled = hasPortrait;
+
+        if (targetName.text != speakerName)
+            targetName.text = speakerName;
+    }
+
+    // =========================================================
+    // 9. 선택지 갱신
+    // =========================================================
+
     private void RefreshChoices()
     {
-        if (sourceDialogue == null || choicesText == null)
-            return;
-
         List<TextMeshProUGUI> sourceChoices =
             choiceTextsField.GetValue(sourceDialogue)
             as List<TextMeshProUGUI>;
@@ -253,7 +352,7 @@ public class DialogueHUD : MonoBehaviour
         if (sourceChoices == null)
             return;
 
-        StringBuilder builder = new StringBuilder();
+        choiceBuilder.Clear();
 
         foreach (TextMeshProUGUI choice in sourceChoices)
         {
@@ -264,21 +363,31 @@ public class DialogueHUD : MonoBehaviour
                 continue;
             }
 
-            builder.AppendLine(choice.text);
+            choiceBuilder.AppendLine(choice.text);
         }
 
-        choicesText.text = builder.ToString();
+        string newChoices = choiceBuilder.ToString();
 
-        bool hasChoices = builder.Length > 0;
+        if (choicesText.text != newChoices)
+            choicesText.text = newChoices;
 
-        choicesText.gameObject.SetActive(hasChoices);
+        bool hasChoices = choiceBuilder.Length > 0;
 
-        continueText.text = hasChoices
+        if (choicesText.gameObject.activeSelf != hasChoices)
+            choicesText.gameObject.SetActive(hasChoices);
+
+        string instruction = hasChoices
             ? "숫자 키로 선택 · SPACE 또는 클릭하여 계속"
             : "SPACE 또는 클릭하여 계속";
+
+        if (continueText.text != instruction)
+            continueText.text = instruction;
     }
 
-    // HUD 전체 UI 생성
+    // =========================================================
+    // 10. HUD 생성
+    // =========================================================
+
     private void CreateHUD()
     {
         GameObject canvasObject = new GameObject(
@@ -370,7 +479,6 @@ public class DialogueHUD : MonoBehaviour
         dialogueText.textWrappingMode =
             TextWrappingModes.Normal;
 
-        // 선택지 영역
         choicesText = CreateText(
             "ChoicesText",
             inner.transform,
@@ -387,9 +495,6 @@ public class DialogueHUD : MonoBehaviour
         choicesRect.offsetMin = Vector2.zero;
         choicesRect.offsetMax = Vector2.zero;
 
-        choicesText.alignment = TextAlignmentOptions.Left;
-
-        // 진행 안내
         continueText = CreateText(
             "ContinueText",
             inner.transform,
@@ -411,7 +516,13 @@ public class DialogueHUD : MonoBehaviour
         playerArea.SetActive(false);
         commanderArea.SetActive(false);
         choicesText.gameObject.SetActive(false);
+
+        canvas.gameObject.SetActive(false);
     }
+
+    // =========================================================
+    // 11. 화자 영역 생성
+    // =========================================================
 
     private GameObject CreateSpeakerArea(
         string objectName,
@@ -507,6 +618,10 @@ public class DialogueHUD : MonoBehaviour
         return area;
     }
 
+    // =========================================================
+    // 12. 공통 UI 생성
+    // =========================================================
+
     private TMP_Text CreateText(
         string objectName,
         Transform parent,
@@ -548,32 +663,9 @@ public class DialogueHUD : MonoBehaviour
         return obj;
     }
 
-    // 미리보기 모드
-    private IEnumerator PreviewDialogue()
-    {
-        int index = 0;
-
-        while (true)
-        {
-            bool playerSpeaking = index % 2 == 0;
-
-            ShowDialogue(
-                playerSpeaking,
-                playerSpeaking ? "나" : "지휘관",
-                previewMessages[index],
-                playerSpeaking ? playerPortrait : commanderPortrait
-            );
-
-            index++;
-
-            if (index >= previewMessages.Length)
-                index = 0;
-
-            yield return new WaitForSecondsRealtime(
-                Mathf.Max(0.1f, previewInterval)
-            );
-        }
-    }
+    // =========================================================
+    // 13. 외부 호출용 표시 및 숨김
+    // =========================================================
 
     public void ShowDialogue(
         bool playerSpeaking,
@@ -581,31 +673,18 @@ public class DialogueHUD : MonoBehaviour
         string message,
         Sprite portrait)
     {
-        if (canvas == null ||
-            playerArea == null ||
-            commanderArea == null ||
-            dialogueText == null)
-        {
+        if (canvas == null)
             return;
-        }
 
-        playerArea.SetActive(playerSpeaking);
-        commanderArea.SetActive(!playerSpeaking);
+        UpdateSpeaker(
+            playerSpeaking,
+            speakerName,
+            portrait
+        );
 
-        if (playerSpeaking)
-        {
-            playerImage.sprite = portrait;
-            playerImage.enabled = portrait != null;
-            playerNameText.text = speakerName;
-        }
-        else
-        {
-            commanderImage.sprite = portrait;
-            commanderImage.enabled = portrait != null;
-            commanderNameText.text = speakerName;
-        }
+        if (dialogueText.text != message)
+            dialogueText.text = message;
 
-        dialogueText.text = message;
         dialogueText.maxVisibleCharacters = int.MaxValue;
 
         continueText.gameObject.SetActive(true);
@@ -614,16 +693,35 @@ public class DialogueHUD : MonoBehaviour
 
     public void HideDialogue()
     {
-        if (canvas != null)
+        if (canvas != null && canvas.gameObject.activeSelf)
+        {
             canvas.gameObject.SetActive(false);
+
+            hasSpeakerState = false;
+            lastCurrent = null;
+            lastLineIndex = -1;
+        }
     }
+
+    // =========================================================
+    // 14. 종료 처리
+    // =========================================================
 
     private void OnDestroy()
     {
-        if (previewCoroutine != null)
+        // 기존 CanvasGroup 설정을 원래대로 복구한다.
+        if (sourceCanvasGroup != null)
         {
-            StopCoroutine(previewCoroutine);
-            previewCoroutine = null;
+            if (addedCanvasGroup)
+            {
+                Destroy(sourceCanvasGroup);
+            }
+            else
+            {
+                sourceCanvasGroup.alpha = originalAlpha;
+                sourceCanvasGroup.interactable = originalInteractable;
+                sourceCanvasGroup.blocksRaycasts = originalBlocksRaycasts;
+            }
         }
     }
 }

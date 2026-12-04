@@ -1,2 +1,15 @@
 fileFormatVersion: 2
 guid: 8935baa8e7ac9474b9ba420d64d469f4
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - hudFont: {fileID: 11400000, guid: 6c09fad8be4aecf418f7a0dc5bf52599, type: 2}
+  - leftUI: {instanceID: 0}
+  - centerUI: {instanceID: 0}
+  - rightUI: {instanceID: 0}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -1,0 +1,19 @@
+fileFormatVersion: 2
+guid: 908f114ed55b4e741ac0e37f96d409ae
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - pistolImage: {fileID: 21300000, guid: 1db1445cad084174297ec9be05d97ef8, type: 3}
+  - silencedPistolImage: {fileID: 21300000, guid: 7943cb264e1ab8f4fbea61d8b6d53239, type: 3}
+  - rifleImage: {fileID: 21300000, guid: 0396c5ebc9880df459499039503dda1d, type: 3}
+  - ammoSingleImage: {fileID: 21300000, guid: 88caa13367ab0c04f93d8535781eea89, type: 3}
+  - ammoBurstImage: {fileID: 21300000, guid: 87d4816662859e043a86bed6b12ab26c, type: 3}
+  - smokeImage: {fileID: 21300000, guid: a140fd12e7026dc478d4f9806225bb09, type: 3}
+  - nvgImage: {instanceID: 0}
+  - hudFont: {fileID: 11400000, guid: 6c09fad8be4aecf418f7a0dc5bf52599, type: 2}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

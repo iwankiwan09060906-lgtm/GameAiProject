@@ -1,0 +1,12 @@
+fileFormatVersion: 2
+guid: 7cc10d152957e3e4b8726dc44bddb10c
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - mapSelectSound: {fileID: 8300000, guid: 92eb6a75ef106f94295272006ef2e11a, type: 3}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -1,2 +1,17 @@
 fileFormatVersion: 2
 guid: b44a257316ffa2a4688f3dca01911c6a
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences:
+  - hudFont: {fileID: 11400000, guid: 6c09fad8be4aecf418f7a0dc5bf52599, type: 2}
+  - gameManager: {instanceID: 0}
+  - stanceIdleImage: {fileID: 21300000, guid: 25c647c030c050444943d2217458e002, type: 3}
+  - stanceWalkImage: {fileID: 21300000, guid: 4cf51ab780ffb5d47ad2499cba727de7, type: 3}
+  - stanceRunImage: {fileID: 21300000, guid: 39a859a10a145774e89f52259a807534, type: 3}
+  - stanceCrouchImage: {fileID: 21300000, guid: 32a92a3ace3958743b0762a375d85983, type: 3}
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

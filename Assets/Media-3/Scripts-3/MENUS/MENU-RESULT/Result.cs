@@ -19,21 +19,19 @@ public sealed class Result : MonoBehaviour
     [SerializeField] private Result_C centerUI;
     [SerializeField] private Result_R rightUI;
 
-    [Header("테스트 데이터")]
-    [SerializeField] private string mapName = "작전 지역";
-    [SerializeField] private string missionType = "clear";
-    [SerializeField] private string difficulty = "보통";
-    [SerializeField] private bool missionSuccess = true;
-    [SerializeField] private int kills = 8;
-    [SerializeField] private int totalEnemies = 12;
-    [SerializeField] private int detections = 2;
-    [SerializeField] private bool stolen = true;
-    [SerializeField] private int remainingHp = 75;
-    [SerializeField] private int remainingArmor = 40;
-    [SerializeField] private string operationTime = "05:32";
-    [SerializeField] private string bestRecord = "04:58";
-    [SerializeField] private bool isNewRecord;
-
+    private string mapName;
+    private string missionType;
+    private string difficulty;
+    private bool missionSuccess;
+    private int kills;
+    private int totalEnemies;
+    private int detections;
+    private bool stolen;
+    private int remainingHp;
+    private int remainingArmor;
+    private string operationTime;
+    private string bestRecord;
+    private bool isNewRecord;
     private Canvas resultCanvas;
     private GameObject resultRoot;
 
