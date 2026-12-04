@@ -1,0 +1,41 @@
+{
+  "version": "1.0",
+  "map_id": "grand_museum_v1",
+  "room_name": "Warehouse (Canned Food Storm)",
+  "grid": { "cell_m": 1.0 },
+  "objects": [
+    { "id": "wh_shelf_1", "asset": "Assets/Media-3/Assets-3/assets-3-1/Messy Asset Pack/makeshift_furnitureset.png", "x": 2, "y": 2, "room": "Warehouse", "blocks_movement": true },
+    { "id": "wh_shelf_2", "asset": "Assets/Media-3/Assets-3/assets-3-1/Messy Asset Pack/makeshift_furnitureset.png", "x": 2, "y": 4, "room": "Warehouse", "blocks_movement": true },
+    { "id": "wh_shelf_3", "asset": "Assets/Media-3/Assets-3/assets-3-1/Messy Asset Pack/makeshift_furnitureset.png", "x": 2, "y": 6, "room": "Warehouse", "blocks_movement": true },
+    { "id": "wh_shelf_4", "asset": "Assets/Media-3/Assets-3/assets-3-1/Messy Asset Pack/makeshift_furnitureset.png", "x": 2, "y": 8, "room": "Warehouse", "blocks_movement": true },
+
+    { "id": "item_0", "asset": "Assets/Media-3/Assets-3/assets-3-1/canned food and drink updated.png", "sprite_name": "canned food and drink updated_0", "x": 2, "y": 2, "surface_on": "wh_shelf_1" },
+    { "id": "item_1", "asset": "Assets/Media-3/Assets-3/assets-3-1/canned food and drink updated.png", "sprite_name": "canned food and drink updated_5", "x": 2, "y": 2, "surface_on": "wh_shelf_1" },
+    { "id": "item_2", "asset": "Assets/Media-3/Assets-3/assets-3-1/canned food and drink updated.png", "sprite_name": "canned food and drink updated_10", "x": 2, "y": 4, "surface_on": "wh_shelf_2" },
+    { "id": "item_3", "asset": "Assets/Media-3/Assets-3/assets-3-1/canned food and drink updated.png", "sprite_name": "canned food and drink updated_15", "x": 2, "y": 4, "surface_on": "wh_shelf_2" },
+    { "id": "item_4", "asset": "Assets/Media-3/Assets-3/assets-3-1/canned food and drink updated.png", "sprite_name": "canned food and drink updated_20", "x": 2, "y": 6, "surface_on": "wh_shelf_3" },
+    { "id": "item_5", "asset": "Assets/Media-3/Assets-3/assets-3-1/canned food and drink updated.png", "sprite_name": "canned food and drink updated_25", "x": 2, "y": 6, "surface_on": "wh_shelf_3" },
+    { "id": "item_6", "asset": "Assets/Media-3/Assets-3/assets-3-1/canned food and drink updated.png", "sprite_name": "canned food and drink updated_30", "x": 2, "y": 8, "surface_on": "wh_shelf_4" },
+    { "id": "item_7", "asset": "Assets/Media-3/Assets-3/assets-3-1/canned food and drink updated.png", "sprite_name": "canned food and drink updated_35", "x": 2, "y": 8, "surface_on": "wh_shelf_4" },
+
+    { "id": "wh_center_shelf_1", "asset": "Assets/Media-3/Assets-3/assets-3-1/Messy Asset Pack/makeshift_furnitureset.png", "x": 7, "y": 3, "room": "Warehouse", "blocks_movement": true },
+    { "id": "wh_center_shelf_2", "asset": "Assets/Media-3/Assets-3/assets-3-1/Messy Asset Pack/makeshift_furnitureset.png", "x": 8, "y": 3, "room": "Warehouse", "blocks_movement": true },
+    { "id": "wh_center_shelf_3", "asset": "Assets/Media-3/Assets-3/assets-3-1/Messy Asset Pack/makeshift_furnitureset.png", "x": 7, "y": 7, "room": "Warehouse", "blocks_movement": true },
+    { "id": "wh_center_shelf_4", "asset": "Assets/Media-3/Assets-3/assets-3-1/Messy Asset Pack/makeshift_furnitureset.png", "x": 8, "y": 7, "room": "Warehouse", "blocks_movement": true },
+
+    { "id": "item_8", "asset": "Assets/Media-3/Assets-3/assets-3-1/canned food and drink updated.png", "sprite_name": "canned food and drink updated_40", "x": 7, "y": 3, "surface_on": "wh_center_shelf_1" },
+    { "id": "item_9", "asset": "Assets/Media-3/Assets-3/assets-3-1/canned food and drink updated.png", "sprite_name": "canned food and drink updated_45", "x": 7, "y": 3, "surface_on": "wh_center_shelf_1" },
+    { "id": "item_10", "asset": "Assets/Media-3/Assets-3/assets-3-1/canned food and drink updated.png", "sprite_name": "canned food and drink updated_50", "x": 8, "y": 3, "surface_on": "wh_center_shelf_2" },
+    { "id": "item_11", "asset": "Assets/Media-3/Assets-3/assets-3-1/canned food and drink updated.png", "sprite_name": "canned food and drink updated_55", "x": 8, "y": 3, "surface_on": "wh_center_shelf_2" },
+    { "id": "item_12", "asset": "Assets/Media-3/Assets-3/assets-3-1/canned food and drink updated.png", "sprite_name": "canned food and drink updated_60", "x": 7, "y": 7, "surface_on": "wh_center_shelf_3" },
+    { "id": "item_13", "asset": "Assets/Media-3/Assets-3/assets-3-1/canned food and drink updated.png", "sprite_name": "canned food and drink updated_65", "x": 7, "y": 7, "surface_on": "wh_center_shelf_3" },
+    { "id": "item_14", "asset": "Assets/Media-3/Assets-3/assets-3-1/canned food and drink updated.png", "sprite_name": "canned food and drink updated_70", "x": 8, "y": 7, "surface_on": "wh_center_shelf_4" },
+    { "id": "item_15", "asset": "Assets/Media-3/Assets-3/assets-3-1/canned food and drink updated.png", "sprite_name": "canned food and drink updated_75", "x": 8, "y": 7, "surface_on": "wh_center_shelf_4" },
+
+    { "id": "floor_item_1", "asset": "Assets/Media-3/Assets-3/assets-3-1/canned food and drink updated.png", "sprite_name": "canned food and drink updated_80", "x": 12, "y": 9, "room": "Warehouse" },
+    { "id": "floor_item_2", "asset": "Assets/Media-3/Assets-3/assets-3-1/canned food and drink updated.png", "sprite_name": "canned food and drink updated_85", "x": 13, "y": 9, "room": "Warehouse" },
+    { "id": "floor_item_3", "asset": "Assets/Media-3/Assets-3/assets-3-1/canned food and drink updated.png", "sprite_name": "canned food and drink updated_90", "x": 14, "y": 2, "room": "Warehouse" },
+    { "id": "floor_item_4", "asset": "Assets/Media-3/Assets-3/assets-3-1/canned food and drink updated.png", "sprite_name": "canned food and drink updated_95", "x": 14, "y": 3, "room": "Warehouse" },
+    { "id": "floor_item_5", "asset": "Assets/Media-3/Assets-3/assets-3-1/canned food and drink updated.png", "sprite_name": "canned food and drink updated_99", "x": 4, "y": 10, "room": "Warehouse" }
+  ]
+}
