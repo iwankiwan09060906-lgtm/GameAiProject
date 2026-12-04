@@ -6,11 +6,13 @@
   "camera_ortho_size": 8.4375,
   "camera_lookahead_ratio": 0.3,
   "camera_lookahead_max_m": 3.0,
-  "interact_range_m": 1.2,
+  "interact_range_m": 2.5,
   "vsync_count": 1,
   "fixed_seed_enabled": false,
   "fixed_seed": 12345,
   "default_difficulty": "normal",
+  "score": { "base_points": 1000, "time_max": 2000, "time_full_ratio": 0.5, "time_zero_ratio": 2.0, "stealth_bonus": [1000, 500],
+             "ghost_max": 500, "hp_points": 5, "mult_easy": 0.8, "mult_normal": 1.0, "mult_hard": 1.5, "grade_s": 4500, "grade_a": 3500, "grade_b": 2500 },
   "lighting": {
     "ambient_color": "#131A28",
     "global_intensity_scale": 10.0,
@@ -58,7 +60,7 @@
     "edge_range_m": 1.5,
     "edge_near_m": 0.6,
     "cone_soft_deg": 6,
-    "reveal_depth_m": 2.5
+    "reveal_depth_m": 1.0
   },
   "fx": {
     "tracer_s": 0.1,

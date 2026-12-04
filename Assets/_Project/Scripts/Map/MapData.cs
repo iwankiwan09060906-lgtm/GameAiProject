@@ -29,6 +29,12 @@ namespace GameAi
         [OptionalKey] public string[] floor_sprites = new string[0];
         public MapLight[] lights = new MapLight[0];
         public MapEnemy[] enemies = new MapEnemy[0];
+        [OptionalKey] public EnemySpawnZone[] enemy_zones = new EnemySpawnZone[0];
+        [OptionalKey] public string door_sprite = "door_closed";
+        // 맵 분위기에 맞춘 UI 강조색 "#RRGGBB"(메뉴 맵 카드·HUD·일시정지·결과). 비우면 기본 연두색
+        [OptionalKey] public string ui_color = "";
+        // 손으로 그린 맵에서 실제로 그려진 벽 선 사각형(m) [x0, y0, x1, y1, ...]. 화면 시야·그림자만 쓴다(WallLines). 비우면 격자 벽 그대로
+        [OptionalKey] public float[] wall_lines = new float[0];
 
         // 그림만 있는 장식 소품. 이동·시야 판정은 rows의 c·C 칸이 맡고, 이 목록은 화면에만 쓴다
         [OptionalKey] public MapProp[] props = new MapProp[0];
@@ -101,6 +107,14 @@ namespace GameAi
     }
 
     // 순찰 지점 하나. JsonUtility가 [[x,y]] 같은 중첩 배열을 못 읽어서 {"v":[x,y]}로 한 번 감싼다
+    [Serializable]
+    public class EnemySpawnZone
+    {
+        public float[] bounds;
+        public int count;
+        public int riflemen;
+    }
+
     [Serializable]
     public class MapPoint
     {
@@ -236,7 +250,8 @@ namespace GameAi
             return map;
         }
 
-        // 이어진 D 칸을 문 하나로 묶는다. 왼쪽 아래부터 훑어 오른쪽으로 이어지면 가로 문, 아니면 위로 이어진 세로 문
+        // 이어진 D 칸 직사각형을 문 하나로 묶는다. 왼쪽 아래부터 훑어 오른쪽으로 이은 뒤, 같은 폭의 D 줄이 위에 있으면 위로 늘린다
+        // (0.5m 칸 맵의 두께 2칸 벽에 난 2×2 문도 문 하나다)
         static void GroupDoors(ParsedMap map)
         {
             GridMap grid = map.Grid;
@@ -249,8 +264,7 @@ namespace GameAi
                     int width = 1;
                     int height = 1;
                     while (IsFreeDoor(grid, used, x + width, y)) width++;
-                    if (width == 1)
-                        while (IsFreeDoor(grid, used, x, y + height)) height++;
+                    while (IsFreeDoorRow(grid, used, x, y + height, width)) height++;
 
                     for (int j = 0; j < height; j++)
                         for (int i = 0; i < width; i++)
@@ -263,6 +277,13 @@ namespace GameAi
         static bool IsFreeDoor(GridMap grid, bool[] used, int x, int y)
         {
             return grid.InBounds(x, y) && grid.GetTile(x, y) == TileType.Door && !used[grid.Index(x, y)];
+        }
+
+        static bool IsFreeDoorRow(GridMap grid, bool[] used, int x, int y, int width)
+        {
+            for (int i = 0; i < width; i++)
+                if (!IsFreeDoor(grid, used, x + i, y)) return false;
+            return true;
         }
 
         // 문자 한 칸을 해석한다(9.3 표)

@@ -142,9 +142,6 @@ namespace GameAi.Tests
         }
 
         [TestCase(TileType.Wall)]
-        [TestCase(TileType.Window)]
-        [TestCase(TileType.CoverLow)]
-        [TestCase(TileType.CoverHigh)]
         [TestCase(TileType.Door)]
         public void 막는_칸_뒤의_적은_맞지_않는다(TileType type)
         {
@@ -153,10 +150,18 @@ namespace GameAi.Tests
             Assert.AreEqual(3f, hit.End.x, 1e-3f);
         }
 
-        [Test]
-        public void 풀숲과_열린_문은_총알이_지나간다()
+        [TestCase(TileType.Window)]
+        [TestCase(TileType.CoverLow)]
+        [TestCase(TileType.CoverHigh)]
+        [TestCase(TileType.Foliage)]
+        public void 소품_뒤의_적도_맞는다(TileType type)
         {
-            Assert.IsTrue(Shoot(Hall(TileType.Foliage), Enemy(1, 5.5f)).HitTarget);
+            Assert.IsTrue(Shoot(Hall(type), Enemy(1, 5.5f)).HitTarget);
+        }
+
+        [Test]
+        public void 열린_문은_총알이_지나간다()
+        {
             Assert.IsTrue(Shoot(Hall(TileType.Door, true), Enemy(1, 5.5f)).HitTarget);
         }
 

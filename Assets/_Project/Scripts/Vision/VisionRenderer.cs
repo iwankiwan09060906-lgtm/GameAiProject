@@ -26,10 +26,13 @@ namespace GameAi
         // 맵 어디에 서도 화면 끝까지 덮을 만큼 먼 고리의 반지름(m)
         readonly float farRadius;
 
-        public VisionRenderer(GridMap grid, FogOfWar fog, FogConfig config, PlayerConfig player, AssetCatalog catalog, Transform parent)
+        // 마지막으로 그린 탐색 기억 버전. 같으면 텍스처를 다시 올리지 않는다
+        int drawnVersion = -1;
+
+        public VisionRenderer(GridMap grid, FogOfWar fog, FogConfig config, PlayerConfig player, AssetCatalog catalog, Transform parent, WallLines lines = null)
         {
             this.fog = fog;
-            fan = new VisionFan(grid, player.fov_deg, player.view_m, config);
+            fan = new VisionFan(grid, player.fov_deg, player.view_m, config, lines);
             pixels = new Color32[grid.Width * grid.Height];
 
             // 기억은 거의 검은 회색에 살짝 푸른 기를 준다
@@ -66,6 +69,7 @@ namespace GameAi
             renderer.sortingOrder = SortOrder.Fog;
             var block = new MaterialPropertyBlock();
             block.SetTexture("_MainTex", texture);
+            block.SetVector("_FogTexel", new Vector4(1f / grid.Width, 1f / grid.Height, grid.Width, grid.Height));
             renderer.SetPropertyBlock(block);
 
             Refresh(size / 2f, Vector2.right);
@@ -94,9 +98,14 @@ namespace GameAi
         // 현재 탐색 상태와 시야 모양을 화면에 반영한다
         public void Refresh(Vector2 origin, Vector2 aimDir)
         {
-            fog.WritePixels(pixels, unexplored, memory);
-            texture.SetPixels32(pixels);
-            texture.Apply(false);
+            // 기억 그림은 '가 본 곳/안 가 본 곳'만 나누므로 새로 탐색한 칸이 있을 때만 다시 그린다
+            if (fog.ExploredVersion != drawnVersion)
+            {
+                drawnVersion = fog.ExploredVersion;
+                fog.WritePixels(pixels, unexplored, memory);
+                texture.SetPixels32(pixels);
+                texture.Apply(false);
+            }
 
             fan.Compute(origin, aimDir);
             SetVertex(0, origin, 0f);

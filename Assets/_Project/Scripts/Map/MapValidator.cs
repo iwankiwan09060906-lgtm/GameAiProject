@@ -39,8 +39,16 @@ namespace GameAi
             foreach (Vector2 t in map.Targets) Need(t, "목표");
             foreach (Vector2 x in map.Exits) Need(x, "탈출 지점");
 
+            bool usesZones = data.enemy_zones != null && data.enemy_zones.Length > 0;
+            var patrols = data.enemies;
+            if (usesZones)
+            {
+                var placement = EnemyPlacement.Create(map, data.enemy_zones, agentRadius, playerView, new RandomSource(83), report.Errors);
+                report.Enemies = placement.Count;
+                patrols = placement.ConvertAll(entry => entry.Enemy).ToArray();
+            }
             var uses = new Dictionary<int, int>();
-            foreach (MapEnemy enemy in data.enemies)
+            foreach (MapEnemy enemy in usesZones ? System.Array.Empty<MapEnemy>() : data.enemies)
             {
                 uses.TryGetValue(enemy.spawn, out int used);
                 uses[enemy.spawn] = used + 1;
@@ -72,18 +80,18 @@ namespace GameAi
 
             // 순찰 경로 중 어두운 구간
             bool darkSegment = false;
-            foreach (MapEnemy enemy in data.enemies)
+            foreach (MapEnemy enemy in patrols)
                 for (int i = 0; i < enemy.patrol.Length && !darkSegment; i++)
                 {
                     Vector2 a = enemy.patrol[i].Position, b = enemy.patrol[(i + 1) % enemy.patrol.Length].Position;
                     for (float t = 0f; t <= 1f; t += 0.1f)
                         if (light.At(grid.WorldToCell(Vector2.Lerp(a, b, t))) < 0.5f) { darkSegment = true; break; }
                 }
-            if (data.enemies.Length > 0 && !darkSegment) report.Errors.Add("순찰 경로에 어두운 구간이 없습니다");
+            if (report.Enemies > 0 && !darkSegment) report.Errors.Add("순찰 경로에 어두운 구간이 없습니다");
             return report;
         }
 
-        static bool[] Flood(GridMap grid, AStarPathfinder nav, Vector2Int start)
+        internal static bool[] Flood(GridMap grid, AStarPathfinder nav, Vector2Int start)
         {
             var reach = new bool[grid.Width * grid.Height];
             if (!nav.IsWalkable(start.x, start.y, false)) return reach;

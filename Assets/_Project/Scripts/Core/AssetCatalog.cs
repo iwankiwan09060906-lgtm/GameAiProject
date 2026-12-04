@@ -156,7 +156,7 @@ namespace GameAi
         static readonly string[] Exact =
         {
             "tile_floor_wood", "tile_floor_tile", "tile_floor_carpet", "tile_floor_outdoor", "tile_wall", "tile_window",
-            "door_closed", "door_open", "lamp", "muzzle_flash", "casing",
+            "door_closed", "door_open", "door_steel", "lamp", "muzzle_flash", "casing",
             "obj_target", "obj_bomb", "obj_exit", "obj_decoy", "obj_can", "obj_switch", "cloud",
             "crosshair", "icon_suspect", "icon_detect", "icon_armor", "icon_light", "icon_noise",
             "panel_dark", "panel_gold", "panel_dialogue",
@@ -167,7 +167,7 @@ namespace GameAi
         {
             "cover_low_", "cover_high_", "foliage_", "player_", "guard_", "rifleman_", "held_", "corpse_",
             "muzzle_flash_", "blood_", "hit_blood_", "stance_", "weapon_", "sfx_", "bgm_", "amb_",
-            "deco_", "floor_",
+            "deco_", "floor_", "bullet_",
         };
 
         // 이름 규칙에 없는 파일은 카탈로그에 넣지 않는다. 초상화는 이름이 화자 ID라서 폴더로 구분한다

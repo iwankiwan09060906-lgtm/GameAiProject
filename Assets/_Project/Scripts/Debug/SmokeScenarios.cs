@@ -173,7 +173,7 @@ namespace GameAi
             SendDamage(500);
             yield return Frames(5);
             Log($"재시작 후 결과 {game.Mission.Outcome}, 상태 {game.Mission.State}");
-            Check("다시 시작하면 적 4명 초기화", game.Enemies.Count == 4 && !game.Enemies[0].IsDead);
+            Check("다시 시작하면 적 20명 초기화", game.Enemies.Count == 20 && !game.Enemies[0].IsDead);
             Check("사망하면 실패", game.Mission.Outcome == MissionResult.Fail);
             yield return Shot("mission_02_fail");
         }
@@ -190,16 +190,15 @@ namespace GameAi
             float wait = 0f;
             while (game.Dialogue.IsActive && wait < 20f) { wait += Time.unscaledDeltaTime; yield return null; }
             Check("브리핑 뒤 진행", game.Mission.State == MissionManager.Running);
-            int qwenLines = 0, fallbackLines = 0;
+            int spoken = 0;
             Action<BarkEvent> onBark = e =>
             {
-                if (e.source == "Fallback") fallbackLines++; else qwenLines++;
+                spoken++;
                 Log($"  대사 적{e.enemyId} \"{e.text}\" [{e.emotion}/{e.source}]");
             };
             EventBus.Subscribe(onBark);
             yield return new WaitForSeconds(1f);
             yield return Shot("ui_02_hud");
-            Log("Qwen 상태: " + game.Qwen.Status);
 
             // 적 앞에서 소리를 내 대사를 여러 번 끌어낸다
             for (int i = 0; i < game.Enemies.Count && i < 3; i++)
@@ -221,10 +220,8 @@ namespace GameAi
                 yield return new WaitForSeconds(3f);
             }
             yield return Shot("ui_03_bark");
-            Log($"대사: Qwen·캐시 {qwenLines}, 기본 {fallbackLines}, Qwen 요청 {game.Qwen.Requests}, 성공 {game.Qwen.Successes}, 평균 {game.Qwen.AverageLatencyMs:F0}ms");
-            foreach (var kv in game.Qwen.FailCounts) Log("  결과 " + kv.Key + " " + kv.Value);
-            foreach (var entry in game.Qwen.Log) Log($"  qwen #{entry.RequestId} 적{entry.EnemyId} {entry.Code} {entry.Result} {entry.LatencyMs:F0}ms \"{entry.Line}\"");
-            Check("대사가 떴음", qwenLines + fallbackLines > 0);
+            Log($"사전 작성 대사 {spoken}줄");
+            Check("대사가 떴음", spoken > 0);
 
             game.SetPaused(true);
             yield return new WaitForSecondsRealtime(0.3f);
@@ -422,7 +419,7 @@ namespace GameAi
             game.SpawnExtraEnemies(20 - game.Enemies.Count);
             game.Player.Health.Invulnerable = true;
             Log($"적 {game.Enemies.Count}명, 조명 {game.Light.Count}개");
-            game.Player.SetPosition(new Vector2(40.5f, 25.5f));
+            game.Player.SetPosition(new Vector2(40.5f, 20.5f));
             for (int i = 0; i < 180; i++)
             {
                 yield return null;

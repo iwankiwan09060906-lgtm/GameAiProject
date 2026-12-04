@@ -29,6 +29,7 @@ namespace GameAi // 게임의 AI 및 핵심 로직들을 묶어둔 네임스페�
 
         // 맵. mapData는 JSON 그대로, map은 격자로 바꾼 것
         ParsedMap map; // JSON 데이터를 바탕으로 게임 내 논리적 격자(Grid)로 변환된 맵 객체입니다.
+        List<(MapEnemy Enemy, Vector2 Position)> enemyPlacement;
         MapData mapData; // JSON 파일에서 막 읽어 들인 원본 맵 데이터 구조체입니다.
 
         // 세계가 다 만들어졌는지. 실패하면 Update가 아무것도 하지 않는다
@@ -71,7 +72,6 @@ namespace GameAi // 게임의 AI 및 핵심 로직들을 묶어둔 네임스페�
         ResultScreen resultScreen;
         // feature/map UI 연결부. 있으면 기본 HUD·일시정지·결과 화면 대신 쓴다
         IGameScreens screens;
-        QwenBarkSource qwen;
         bool resultShown;
         bool smokeMode;
         LightGrid lightGrid;
@@ -99,6 +99,7 @@ namespace GameAi // 게임의 AI 및 핵심 로직들을 묶어둔 네임스페�
         public InteractPrompt Prompt { get { return prompt; } } // 상호작용 UI를 반환합니다.
         public Camera WorldCamera { get { return worldCamera; } } // 월드 렌더링 카메라를 반환합니다.
         public PerfProbe Perf { get { return perf; } } // 성능 측정기를 반환합니다.
+        public Sprite GetSprite(string spriteName) => catalog.GetSprite(spriteName);
         public bool IsReady { get { return ready; } } // 게임 준비 완료 여부를 반환합니다.
 
         // 자동 재생과 입력 재생(13.3)이 입력원을 바꿔 끼운다
@@ -198,7 +199,9 @@ namespace GameAi // 게임의 AI 및 핵심 로직들을 묶어둔 네임스페�
 
             mapData = MapJson.Parse(json, file); // 맵 JSON 문자열을 분석(Parse)하여 구조체(MapData)로 바꿉니다.
             var errors = new List<string>(); // 맵 변환 중 생길 에러들을 담을 빈 리스트를 만듭니다.
-            map = MapParser.Parse(mapData, errors); // 맵 데이터를 분석해 논리적인 타일 기반 격자 맵(ParsedMap)으로 컴파일합니다.
+            map = MapParser.Parse(mapData, errors);
+            if (map != null && errors.Count == 0 && mapData.enemy_zones != null && mapData.enemy_zones.Length > 0)
+                enemyPlacement = EnemyPlacement.Create(map, mapData.enemy_zones, config.view.enemy_radius_m, config.player.view_m, Rng.Ai, errors); // 맵 데이터를 분석해 논리적인 타일 기반 격자 맵(ParsedMap)으로 컴파일합니다.
             foreach (string error in errors) // 위 과정에서 담긴 에러가 있다면 순회하면서
                 Debug.LogError("[Map] " + error); // 콘솔에 전부 출력합니다.
             return map != null && errors.Count == 0; // 맵 객체가 정상 생성되었고 에러가 하나도 없을 때만 true(성공)를 반환합니다.
@@ -255,11 +258,11 @@ namespace GameAi // 게임의 AI 및 핵심 로직들을 묶어둔 네임스페�
             }
 
             melee = new MeleeTakedown(map.Grid, weaponConfig.melee, aiConfig.gauge.detect, enemies); // 근접 공격 시스템을 초기화합니다.
-            weapons = new WeaponController(map.Grid, targets, Player.View, catalog, weaponConfig, EntityIds.Player); // 무기 시스템을 초기화합니다 (아군/적 피격 판정 대상 공유).
+            weapons = new WeaponController(map.Grid, targets, Player.View, weaponConfig, EntityIds.Player); // 무기 시스템을 초기화합니다 (아군/적 피격 판정 대상 공유).
 
             vision = new PlayerVision(map.Grid, config.player.fov_deg, config.player.view_m, config.player.vision_rays); // 플레이어 시야(FOV 각도, 거리, 레이캐스트 수) 시스템 초기화.
             fog = new FogOfWar(map.Grid); // 전장의 안개 데이터를 담을 시스템 초기화.
-            fogRenderer = new VisionRenderer(map.Grid, fog, config.fog, config.player, catalog, world); // 전장의 안개와 부드러운 시야 경계를 화면에 그릴 렌더러 초기화.
+            fogRenderer = new VisionRenderer(map.Grid, fog, config.fog, config.player, catalog, world, WallLines.From(mapData.wall_lines, map.Grid)); // 전장의 안개와 부드러운 시야 경계를 화면에 그릴 렌더러 초기화.
 
             cameraFollow = new CameraFollow(worldCamera.transform, config); // 메인 카메라가 따라다니게 할 컨트롤러 초기화.
 
@@ -279,7 +282,7 @@ namespace GameAi // 게임의 AI 및 핵심 로직들을 묶어둔 네임스페�
             director.StartAi(NullTraceWorld.Create(world, map.Grid, doors, aiConfig, enemyConfig.move, difficultyMult));
             barkView = new BarkView(ui, catalog, worldCamera, aiConfig.bark);
             barks = gameObject.AddComponent<BarkPicker>();
-            barks.Init(director, barkConfig, eventTable, aiConfig.bark, barkView, IsEnemyOnScreen, () => (Vector2)worldCamera.transform.position, 0.5f, 6f);
+            barks.Init(director, barkConfig, eventTable, aiConfig.bark, barkView, IsEnemyOnScreen, () => (Vector2)worldCamera.transform.position, 0f, 6f);
             SetupMission(world);
             SetupScreens(ui);
         }
@@ -311,6 +314,13 @@ namespace GameAi // 게임의 AI 및 핵심 로직들을 묶어둔 네임스페�
         void SpawnEnemies(Transform world) // 맵 데이터를 기반으로 다수의 적을 생성하는 함수입니다.
         {
             int nextId = EntityIds.Player + 1; // 플레이어 다음 ID부터 적들에게 순차적으로 부여하기 위한 변수입니다.
+            if (enemyPlacement != null)
+            {
+                foreach (var entry in enemyPlacement)
+                    AddEnemy(world, nextId++, entry.Enemy, entry.Position);
+                return;
+            }
+
             var spawnUses = new Dictionary<int, int>();
             foreach (MapEnemy data in mapData.enemies) // JSON에 정의된 적 스폰 정보 목록을 순회합니다.
             {
@@ -321,14 +331,19 @@ namespace GameAi // 게임의 AI 및 핵심 로직들을 묶어둔 네임스페�
                     Debug.LogError("[Map] 적 스폰 번호를 맵에서 찾을 수 없습니다: " + data.spawn); // 에러를 뿜고
                     continue; // 이 적은 건너뛰고 다음 적으로 넘어갑니다.
                 }
-                EnemyTypeDef type = enemyConfig.Find(data.type); // 적 종류(예: 소총병, 경비병 등)에 해당하는 스탯/설정을 가져옵니다.
-                if (type == null) // 해당 적 타입이 설정 파일에 정의되어 있지 않다면
-                {
-                    Debug.LogError("[Map] 알 수 없는 적 종류입니다: " + data.type); // 에러를 뿜고
-                    continue; // 건너뜁니다.
-                }
-                enemies.Add(SpawnEnemy(world, nextId++, type, position, FirstFacing(data, position), data));
+                AddEnemy(world, nextId++, data, position);
             }
+        }
+
+        void AddEnemy(Transform world, int id, MapEnemy data, Vector2 position)
+        {
+            EnemyTypeDef type = enemyConfig.Find(data.type);
+            if (type == null)
+            {
+                Debug.LogError("[Map] 알 수 없는 적 종류입니다: " + data.type);
+                return;
+            }
+            enemies.Add(SpawnEnemy(world, id, type, position, FirstFacing(data, position), data));
         }
 
         // 순찰할 첫 지점을 바라보고 서 있는다. 순찰 지점이 없으면 오른쪽
@@ -435,7 +450,7 @@ namespace GameAi // 게임의 AI 및 핵심 로직들을 묶어둔 네임스페�
             ObjectiveItem objective = null;
             if (type != "eliminate" && map.Targets.Count > 0)
             {
-                objective = new ObjectiveItem(map.Grid, map.Targets[0], type == "bomb");
+                objective = new ObjectiveItem(map.Grid, map.Targets[0], type == "bomb", missionConfig.download_s > 0f);
                 objective.Renderer = SpawnMarker(world, objective.IsBomb ? "obj_bomb" : "obj_target", map.Targets[0], SortOrder.Prop);
                 interaction.Add(objective);
             }
@@ -443,7 +458,7 @@ namespace GameAi // 게임의 AI 및 핵심 로직들을 묶어둔 네임스페�
                 foreach (Vector2 exit in map.Exits) SpawnMarker(world, "obj_exit", exit, SortOrder.FloorProp);
             mission = gameObject.AddComponent<MissionManager>();
             mission.Init(mapData.id, type, mapData.target_time_s, enemies.Count, Player, objective, map.Exits, missionConfig.bomb,
-                director.AllPatrolling, id => playDialogue(id));
+                director.AllPatrolling, id => playDialogue(id), missionConfig.download_s);
         }
 
         SpriteRenderer SpawnMarker(Transform world, string sprite, Vector2 position, int order)
@@ -457,7 +472,6 @@ namespace GameAi // 게임의 AI 및 핵심 로직들을 묶어둔 네임스페�
             return renderer;
         }
 
-        public QwenBarkSource Qwen { get { return qwen; } }
         public DialogueBox Dialogue { get { return dialogue; } }
         public AudioManager Audio { get { return audioManager; } }
         public Hud HudView { get { return hud; } }
@@ -492,13 +506,7 @@ namespace GameAi // 게임의 AI 및 핵심 로직들을 묶어둔 네임스페�
             foreach (MonoBehaviour behaviour in FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None))
                 if (behaviour is IGameScreens found) { screens = found; break; }
 
-            var qwenConfig = ConfigLoader.Load<QwenConfig>("qwen.json");
-            qwen = new QwenBarkSource(qwenConfig, barks, barkConfig, eventTable, BuildBarkContext, () => (Vector2)worldCamera.transform.position, config.fixed_seed_enabled || SceneFlow.ForceFixedSeed);
-            barks.LineSource = qwen;
             barks.IsOutdoor = p => FloorAt(p) == FloorType.Outdoor;
-            barks.ChatterInterval = qwenConfig.chatter_interval_s;
-            barks.ReplyDelay = qwenConfig.reply_delay_s;
-            barks.ReplyRadius = qwenConfig.reply_radius_m;
             debugOverlay = new DebugOverlay(transform, ui, catalog, map.Grid);
             transitionLog = gameObject.AddComponent<StateTransitionLogger>();
             transitionLog.FilePath = System.IO.Path.Combine(Application.persistentDataPath, "state_log.txt");
@@ -520,96 +528,6 @@ namespace GameAi // 게임의 AI 및 핵심 로직들을 묶어둔 네임스페�
             foreach (LightSwitch sw in switches) SpawnMarker(transform, "obj_switch", sw.Position, SortOrder.Prop);
         }
 
-        void OnDestroy()
-        {
-            qwen?.Dispose();
-        }
-
-        // 상황 상태값 만들기(7.22). 적이 아는 것과 주변 상황만 담는다
-        BarkContext BuildBarkContext(EnemyController enemy, BarkTrigger trigger)
-        {
-            EventTypeDef def = eventTable.Get(trigger.When);
-            PersonaDef persona = barkConfig.FindPersona(enemy.Persona) ?? new PersonaDef();
-            var c = new BarkContext
-            {
-                Event = def != null ? def.name_ko : StateLabel(trigger.When),
-                Category = def != null ? def.CategoryKo : "상태",
-                Route = trigger.Direct ? "직접" : "무전",
-                Direction = trigger.Direct ? BarkContext.DirectionOf(enemy.Facing, enemy.Position, trigger.Position) : "",
-                Distance = BarkContext.DistanceOf(Vector2.Distance(enemy.Position, trigger.Position)),
-                When = BarkContext.WhenOf(GameClock.Time - trigger.Time),
-                Repeat = BarkContext.RepeatOf(barks.RepeatCount(enemy, trigger.When)),
-                Role = enemy.Type.id == "rifleman" ? "소총병" : "경비병",
-                Persona = persona.label,
-                PersonaStyle = persona.style,
-                Task = BarkContext.TaskOf(enemy.State, enemy.IsMoving, enemy.IsReturning),
-                Tension = SuspicionMeter.TensionKo(enemy.Tension),
-                Body = BarkContext.BodyOf((float)enemy.Health.Hp / Mathf.Max(1, enemy.Type.hp)),
-                Allies = BarkContext.AlliesOf(AlliesNear(enemy, 10f)),
-                Place = FloorAt(enemy.Position) == FloorType.Outdoor ? "야외" : "실내",
-                Light = LightAt(enemy.Position) >= 0.5f ? "밝음" : "어두움",
-                Wind = director.GustActive ? "강함" : "없음",
-                Alert = BarkContext.AlertOf(director.GlobalAlertLevel),
-                DefaultEmotion = trigger.DefaultEmotion,
-            };
-            if (def != null)
-                foreach (string field in def.detail_fields)
-                {
-                    string value = DetailValue(field, trigger);
-                    if (!string.IsNullOrEmpty(value)) c.Detail.Add(new KeyValuePair<string, string>(field, value));
-                }
-            foreach (string line in barks.Recent(enemy.Id)) c.Recent.Add(line);
-            return c;
-        }
-
-        static string StateLabel(string when)
-        {
-            switch (when)
-            {
-                case "lost": return "침입자를 놓침";
-                case "search_end": return "수색 종료";
-                case "reload": return "재장전";
-                case "hit": return "피격";
-                case "IDLE_CHATTER": return "대기 중 혼잣말";
-                case "reply": return "동료의 말에 대답";
-                default: return when;
-            }
-        }
-
-        string DetailValue(string field, BarkTrigger trigger)
-        {
-            switch (field)
-            {
-                case "동료 이름":
-                    foreach (EnemyController other in enemies)
-                        if (other.IsDead && !string.IsNullOrEmpty(other.Callsign) && Vector2.Distance(other.Position, trigger.Position) < 1.5f) return other.Callsign;
-                    foreach (EnemyController other in enemies)
-                        if (other.IsDead && !string.IsNullOrEmpty(other.Callsign) && Vector2.Distance(other.SpawnPosition, trigger.Position) < 0.5f) return other.Callsign;
-                    return null;
-                case "평소 문 상태":
-                    foreach (Door door in doors)
-                        if (Vector2.Distance(door.Position, trigger.Position) < 0.6f) return door.UsualOpen ? "열림" : "닫힘";
-                    return null;
-                case "바닥":
-                    switch (FloorAt(trigger.Position))
-                    {
-                        case FloorType.Tile: return "타일";
-                        case FloorType.Carpet: return "카펫";
-                        case FloorType.Outdoor: return "야외";
-                        default: return "나무";
-                    }
-                default: return null;
-            }
-        }
-
-        int AlliesNear(EnemyController enemy, float radius)
-        {
-            int n = 0;
-            foreach (EnemyController other in enemies)
-                if (other != enemy && !other.IsDead && Vector2.Distance(other.Position, enemy.Position) <= radius) n++;
-            return n;
-        }
-
         FloorType FloorAt(Vector2 p)
         {
             Vector2Int c = map.Grid.WorldToCell(p);
@@ -619,7 +537,8 @@ namespace GameAi // 게임의 AI 및 핵심 로직들을 묶어둔 네임스페�
         // 칸 밝기(7.17). 밝기 격자가 없으면 1
         public float LightAt(Vector2 p) { return lightGrid != null ? lightGrid.At(map.Grid.WorldToCell(p)) : 1f; }
 
-        void LoadNextMission()
+        // 다음 스테이지(missions.json 순서). 마지막이면 메인 메뉴. feature/map 결과 화면도 이것을 부른다
+        public void LoadNextMission()
         {
             MissionMapEntry[] maps = missionConfig.maps;
             for (int i = 0; i < maps.Length - 1; i++)
@@ -661,13 +580,15 @@ namespace GameAi // 게임의 AI 및 핵심 로직들을 묶어둔 네임스페�
                 if (settings.IsOpen) settings.Close();
                 else SetPaused(!PauseOpen);
             }
-            qwen.SetPaused(paused || inDialogue);
             if (mission.State == MissionManager.Result && !resultShown)
             {
                 resultShown = true;
                 bool newRecord = false;
                 if (mission.Outcome == MissionResult.Success)
                 {
+                    mission.Score = ScoreRules.Compute(config.score, mission.MissionType, mission.ClearTime, mission.TargetTime,
+                        mission.Detections, mission.Kills, mission.TotalEnemies, Player.Health.Hp, SceneFlow.SelectedDifficulty);
+                    mission.Grade = ScoreRules.Grade(config.score, mission.Score);
                     newRecord = GameSession.Data.Submit(mission.MakeRecord(SceneFlow.SelectedDifficulty));
                     if (newRecord) GameSession.Save();
                 }
@@ -730,22 +651,26 @@ namespace GameAi // 게임의 AI 및 핵심 로직들을 묶어둔 네임스페�
 
         void SpawnDoors(Transform world, MapLighting lighting) // 맵상의 문을 생성하는 함수입니다.
         {
-            Sprite horizontal = catalog.GetSprite("door_closed"); // 가로로 닫힌 문 스프라이트.
-            Sprite vertical = catalog.GetSprite("door_open"); // 세로로 열린 문 스프라이트.
+            Sprite sprite = catalog.GetSprite(mapData.door_sprite ?? "door_closed") ?? catalog.GetSprite("door_closed");
             int id = 0; // 문 고유 ID.
             foreach (RectInt cell in map.Doors) // 맵 격자 데이터 중 문 하나가 차지하는 칸 묶음(이어진 D 칸)을 순회합니다.
             {
                 var go = new GameObject("Door_" + id); // "Door_0" 식으로 문 오브젝트 생성.
                 go.transform.SetParent(world, false); // World 자식으로.
-                var renderer = new GameObject("Bar", typeof(SpriteRenderer)).GetComponent<SpriteRenderer>(); // 실제 문 그래픽을 그릴 자식 오브젝트와 SpriteRenderer 생성.
-                renderer.transform.SetParent(go.transform, false); // 부모인 문 오브젝트 밑으로 넣음.
-                renderer.sharedMaterial = catalog.SpriteLit; // 조명을 받을 수 있는 재질(Material)을 할당.
-                renderer.sortingOrder = SortOrder.Door; // 다른 타일/오브젝트와 겹칠 때 그리는 순서(Order in Layer) 지정.
+                // 양문: 두 짝을 따로 그린다
+                var leaves = new SpriteRenderer[2];
+                for (int i = 0; i < leaves.Length; i++)
+                {
+                    leaves[i] = new GameObject("Leaf_" + i, typeof(SpriteRenderer)).GetComponent<SpriteRenderer>();
+                    leaves[i].transform.SetParent(go.transform, false);
+                    leaves[i].sharedMaterial = catalog.SpriteLit; // 조명을 받을 수 있는 재질
+                    leaves[i].sortingOrder = SortOrder.Door;
+                }
 
                 // 닫힌 문만 빛을 막으므로, 그림자 상자는 문을 열면 끈다(Door.Interact)
                 var caster = lighting.CreateShadowBox(cell, go.transform); // 문이 차지하는 칸 영역만큼 빛을 가로막는 그림자 캐스터 생성.
                 var door = go.AddComponent<Door>(); // 문 작동(열림/닫힘) 로직 컴포넌트 추가.
-                door.Init(id++, cell, map.Grid, targets, renderer, caster, horizontal, vertical); // 타일 좌표, 렌더러, 그림자, 열림/닫힘 이미지 정보를 넣어 문 초기화.
+                door.Init(id++, cell, map.Grid, targets, leaves, caster, sprite);
                 doors.Add(door); // 전체 문 리스트에 추가.
             }
         }
@@ -769,7 +694,7 @@ namespace GameAi // 게임의 AI 및 핵심 로직들을 묶어둔 네임스페�
             perf.EndSection(); // 연산 시간 측정 종료.
             perfOverlay.Tick(Time.unscaledDeltaTime); // 성능 수치 UI 업데이트.
             TickScreens();
-            debugOverlay.Tick(Input.GetKeyDown(KeyCode.F3), this, worldCamera, perf, aiPerf, qwen);
+            debugOverlay.Tick(Input.GetKeyDown(KeyCode.F3), this, worldCamera, perf, aiPerf);
         }
 
         // 5.4의 1~8단계. 순서를 바꾸면 규칙이 바뀐다

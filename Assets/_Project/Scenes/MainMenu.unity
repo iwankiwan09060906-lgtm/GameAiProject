@@ -165,7 +165,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::MainMenuUI
   hudFont: {fileID: 11400000, guid: 6c09fad8be4aecf418f7a0dc5bf52599, type: 2}
   koreanFallbackFont: {fileID: 11400000, guid: 6c09fad8be4aecf418f7a0dc5bf52599, type: 2}
-  gameTitle: GAME TITLE
+  gameTitle: NULL TRACE
   mapImages:
   - {fileID: 0}
   - {fileID: 0}
@@ -192,10 +192,11 @@ MonoBehaviour:
   - AR-30
   weaponImages:
   - {fileID: 21300000, guid: 8b5f82b771e0f4749862adcc53fce46e, type: 3}
-  - {fileID: 21300000, guid: 7943cb264e1ab8f4fbea61d8b6d53239, type: 3}
   - {fileID: 21300000, guid: 8de5859a0856fa74fb2ce220f74339c4, type: 3}
+  - {fileID: 21300000, guid: aae3802c4ccd2fb47a21184b47f0c98d, type: 3}
   ammoSingleImage: {fileID: 21300000, guid: 88caa13367ab0c04f93d8535781eea89, type: 3}
   ammoBurstImage: {fileID: 21300000, guid: 1e878f979f54666419ee143b563e911f, type: 3}
+  ammoShellImage: {fileID: 21300000, guid: 1802df8084ed1cd40bf82e909ebd2db7, type: 3}
   magazineCurrent: 0f0000000f0000001e000000
   magazineMaximum: 0f0000000f0000001e000000
   reserveAmmo: 2d0000002d0000005a000000

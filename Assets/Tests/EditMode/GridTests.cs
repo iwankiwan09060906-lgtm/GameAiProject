@@ -25,13 +25,13 @@ namespace GameAi.Tests
         [TestCase(TileType.Wall, RayMask.Bullet, true)]
         [TestCase(TileType.Wall, RayMask.Light, true)]
         [TestCase(TileType.CoverHigh, RayMask.Sight, true)]
-        [TestCase(TileType.CoverHigh, RayMask.Bullet, true)]
+        [TestCase(TileType.CoverHigh, RayMask.Bullet, false)]
         [TestCase(TileType.CoverHigh, RayMask.Light, true)]
         [TestCase(TileType.CoverLow, RayMask.Sight, false)]
-        [TestCase(TileType.CoverLow, RayMask.Bullet, true)]
+        [TestCase(TileType.CoverLow, RayMask.Bullet, false)]
         [TestCase(TileType.CoverLow, RayMask.Light, false)]
         [TestCase(TileType.Window, RayMask.Sight, false)]
-        [TestCase(TileType.Window, RayMask.Bullet, true)]
+        [TestCase(TileType.Window, RayMask.Bullet, false)]
         [TestCase(TileType.Window, RayMask.Light, false)]
         [TestCase(TileType.Foliage, RayMask.Sight, false)]
         [TestCase(TileType.Foliage, RayMask.Bullet, false)]
@@ -129,7 +129,7 @@ namespace GameAi.Tests
             Vector2 a = new Vector2(0.5f, 1.5f);
             Vector2 b = new Vector2(6.5f, 1.5f);
             Assert.IsTrue(LineOfSight.IsClear(Corridor(TileType.CoverLow), a, b, RayMask.Sight));
-            Assert.IsFalse(LineOfSight.IsClear(Corridor(TileType.CoverLow), a, b, RayMask.Bullet));
+            Assert.IsTrue(LineOfSight.IsClear(Corridor(TileType.CoverLow), a, b, RayMask.Bullet));
             Assert.IsFalse(LineOfSight.IsClear(Corridor(TileType.Wall), a, b, RayMask.Sight));
         }
 

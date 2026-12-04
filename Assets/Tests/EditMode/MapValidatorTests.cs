@@ -14,10 +14,10 @@ namespace GameAi.Tests
             return MapJson.Parse(File.ReadAllText(path), id);
         }
 
-        [TestCase("map_01", "eliminate", 4)]
-        [TestCase("map_02", "steal", 6)]
-        [TestCase("map_03", "steal_exit", 8)]
-        [TestCase("map_04", "eliminate", 10)]
+        [TestCase("map_01", "eliminate", 20)]
+        [TestCase("map_02", "steal", 20)]
+        [TestCase("map_03", "steal_exit", 20)]
+        [TestCase("map_04", "eliminate", 20)]
         public void 맵_제작_조건을_모두_만족한다(string id, string mission, int enemies)
         {
             MapData data = Load(id);
@@ -27,9 +27,9 @@ namespace GameAi.Tests
             Assert.AreEqual(mission, data.mission);
         }
 
-        [TestCase("map_02", 50, 40)]
-        [TestCase("map_03", 60, 40)]
-        [TestCase("map_04", 70, 50)]
+        [TestCase("map_02", 81, 52)]
+        [TestCase("map_03", 81, 52)]
+        [TestCase("map_04", 81, 52)]
         public void 맵_크기는_규격과_같다(string id, int width, int height)
         {
             MapData data = Load(id);
@@ -40,10 +40,15 @@ namespace GameAi.Tests
         [Test]
         public void 소총병_수()
         {
-            int Count(MapData d) { int n = 0; foreach (MapEnemy e in d.enemies) if (e.type == "rifleman") n++; return n; }
-            Assert.AreEqual(2, Count(Load("map_02")));
-            Assert.AreEqual(3, Count(Load("map_03")));
-            Assert.AreEqual(4, Count(Load("map_04")));
+            int Count(MapData data)
+            {
+                int count = 0;
+                foreach (EnemySpawnZone zone in data.enemy_zones) count += zone.riflemen;
+                return count;
+            }
+            Assert.AreEqual(4, Count(Load("map_02")));
+            Assert.AreEqual(5, Count(Load("map_03")));
+            Assert.AreEqual(6, Count(Load("map_04")));
         }
 
         [Test]

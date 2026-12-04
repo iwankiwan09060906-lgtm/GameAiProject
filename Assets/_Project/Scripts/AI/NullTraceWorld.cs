@@ -65,6 +65,8 @@ namespace GameAi
             world.Height = Mathf.CeilToInt(grid.Height * grid.CellSize / cfg.cell_m);
             world.AgentRadius = cfg.agent_radius_m;
             world.ObstacleMask = 1 << cfg.obstacle_layer;
+            // 한 프레임에 시작할 A* 수. 적 20명이 몰려 계산하면 프레임이 튀므로 나눠서 한다
+            go.AddComponent<NT.PathRequestBudget>().RequestsPerFrame = Mathf.Max(1, aiConfig.nav.max_paths_per_frame);
 
             var walls = new GameObject("AiWalls");
             walls.layer = cfg.obstacle_layer;

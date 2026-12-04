@@ -141,7 +141,7 @@ namespace GameAi
 
         void OnShot(ShotFiredEvent e)
         {
-            string id = e.weaponId == "silenced_pistol" ? "sfx_shot_silenced" : e.weaponId == "rifle" || e.weaponId == "rifleman" ? "sfx_shot_rifle" : "sfx_shot_pistol";
+            string id = e.weaponId == "silenced_pistol" ? "sfx_shot_silenced" : e.weaponId == "rifle" || e.weaponId == "rifleman" || e.weaponId == "shotgun" ? "sfx_shot_rifle" : "sfx_shot_pistol";
             Play(id, e.shooterId == EntityIds.Player ? (Vector2?)null : e.muzzlePos);
             Play("sfx_casing", e.muzzlePos, 0.5f);
         }

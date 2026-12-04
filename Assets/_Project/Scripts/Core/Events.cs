@@ -61,6 +61,7 @@ namespace GameAi
         public Vector2 dir;
         public string weaponId;
         public Vector2 endPos;
+        public Vector2[] pelletEnds;
     }
 
     // 적의 상태가 바뀌었다. reason은 로그와 대사 선택에 쓴다(Phase 5)

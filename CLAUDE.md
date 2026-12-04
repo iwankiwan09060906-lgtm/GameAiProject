@@ -28,7 +28,7 @@
   - `EnemyController`: 적 몸통. `EnemyAgent.Tick` 후 위치·그림을 맞추고, `AttackRequested`를 게임 사격(탄창·재장전·Hitscan·DamageEvent)으로 처리한다. 사망 시 `IsAlive=false`.
   - `AiDirector`: 게임 월드 이벤트를 NullTrace 입력으로 바꾼다(소리 → `NoiseBus`, 시체·혈흔·탄피·문·조명 단서 → `Memory.Receive`), 대사용 `PerceptionEvent`·발견·경보·전역 경계를 발행한다.
 - 동료 간 위치 공유는 NullTrace 무전(`RadioChannel`)만 쓴다. 무전은 직접 시야·공격 허가가 아니다.
-- NullTrace Runtime(`Assets/NullTraceAI/Runtime`)은 되도록 고치지 않는다. 고칠 때는 기본 동작을 유지하는 선택 기능으로만 넣고 NullTrace EditMode 테스트가 통과해야 하며 `docs/DECISIONS.md`에 적는다. 현재 추가분: `EnemyAgent.ManualTick`·`SightCheck`, `RadioChannel.ManualTick`, `GridWorld2D.MarkChanged`(열 수 있는 문 개폐 시 전체 재구축 생략).
+- NullTrace Runtime(`Assets/NullTraceAI/Runtime`)은 되도록 고치지 않는다. 고칠 때는 기본 동작을 유지하는 선택 기능으로만 넣고 NullTrace EditMode 테스트가 통과해야 하며 `docs/DECISIONS.md`에 적는다. 현재 추가분: `EnemyAgent.ManualTick`·`SightCheck`, `RadioChannel.ManualTick`, `GridWorld2D.MarkChanged`(열 수 있는 문 개폐 시 전체 재구축 생략), `AStarPathfinder` 최소 힙·재사용 배열(결과 동일, 속도만).
 
 ## 코딩 규칙
 - 주석·로그는 한국어, 클래스·변수 이름은 영어.

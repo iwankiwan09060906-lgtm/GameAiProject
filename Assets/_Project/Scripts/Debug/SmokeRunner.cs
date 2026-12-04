@@ -272,7 +272,7 @@ namespace GameAi
             Check("벽 너머 적은 보이지 않음", !game.Vision.IsVisible(rifleman.Target.Position));
 
             int hp = rifleman.Health.Hp;
-            scripted.State.WeaponSelect = 3;
+            scripted.State.WeaponSelect = 2;
             yield return new WaitForSeconds(0.4f);
             scripted.State.FireHeld = true;
             yield return new WaitForSeconds(0.5f);
@@ -299,7 +299,7 @@ namespace GameAi
             Check("취소해도 잔탄 유지", rifle.Mag == mag && rifle.Reserve == reserve);
 
             yield return new WaitForSeconds(0.4f);
-            scripted.State.WeaponSelect = 3;
+            scripted.State.WeaponSelect = 2;
             yield return new WaitForSeconds(0.4f);
             scripted.State.ReloadPressed = true;
             yield return new WaitForSeconds(2.7f);

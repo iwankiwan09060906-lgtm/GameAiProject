@@ -17,7 +17,7 @@ using System.Collections.Generic;
 /// 오른쪽에 맵 선택 화면 표시
 ///
 /// [무기고]
-/// 왼쪽: 주 무장 3종 및 보조 장비
+/// 왼쪽: 주 무장 3종(권총·소총·샷건, weapons.json 값) 및 보조 장비
 /// 오른쪽: 기본 조작 / 추가 조작 / 장비 설명
 ///
 /// 기존 팀장 MVP의 전투 및 무기 로직은 수정하지 않는다.
@@ -61,39 +61,42 @@ public class MainMenuUI : MonoBehaviour
     // 무기고 - 주 무장
     // -----------------------------------------------------
 
-    [Header("무기고 - 무기 이름")]
+    [Header("무기고 - 무기 이름 (실행 시 weapons.json 값으로 바뀐다)")]
     [SerializeField]
     private string[] weaponNames =
     {
-        "P9SD",
-        "PPK",
-        "AR-30"
+        "권총  P-9",
+        "소총  AR-30",
+        "샷건  SG-6"
     };
 
     [Header("무기고 - 무기 이미지")]
-    [Tooltip("순서: P9SD / PPK / AR-30")]
+    [Tooltip("순서: 권총 / 소총 / 샷건 (weapons.json 순서)")]
     [SerializeField]
     private Sprite[] weaponImages = new Sprite[3];
 
     [Header("무기고 - 탄약 발사 방식 이미지")]
-    [Tooltip("슬롯 1, 2에 사용할 단발 이미지")]
+    [Tooltip("단발 무기에 사용할 이미지")]
     [SerializeField] private Sprite ammoSingleImage;
 
-    [Tooltip("슬롯 3에 사용할 연발 이미지")]
+    [Tooltip("연사 무기에 사용할 이미지")]
     [SerializeField] private Sprite ammoBurstImage;
 
-    [Header("무기고 - 탄약 정보")]
+    [Tooltip("산탄 무기에 사용할 이미지. 비어 있으면 연발 이미지")]
+    [SerializeField] private Sprite ammoShellImage;
+
+    [Header("무기고 - 탄약 정보 (실행 시 weapons.json 값으로 바뀐다)")]
     [Tooltip("각 무기의 현재 탄창 탄약")]
     [SerializeField]
-    private int[] magazineCurrent = { 15, 15, 30 };
+    private int[] magazineCurrent = { 12, 30, 6 };
 
     [Tooltip("각 무기의 최대 탄창 탄약")]
     [SerializeField]
-    private int[] magazineMaximum = { 15, 15, 30 };
+    private int[] magazineMaximum = { 12, 30, 6 };
 
     [Tooltip("각 무기의 예비 탄약")]
     [SerializeField]
-    private int[] reserveAmmo = { 45, 45, 90 };
+    private int[] reserveAmmo = { 36, 90, 24 };
 
     // -----------------------------------------------------
     // 무기고 - 보조 장비
@@ -223,7 +226,13 @@ public class MainMenuUI : MonoBehaviour
     private AudioSource audioSource;
 
     private GameObject mapSection;
+    private RectTransform mapRoot;
+    private GameAi.ScoreConfig scoreConfig;
+    private MenuBackdrop backdrop;
     private GameObject armorySection;
+
+    // weapons.json의 무기 정의(발사 방식 표시용). 읽지 못하면 null
+    private GameAi.WeaponDef[] weaponDefs;
 
     private readonly Dictionary<Transform, Coroutine> scaleCoroutines =
         new Dictionary<Transform, Coroutine>();
@@ -237,10 +246,52 @@ public class MainMenuUI : MonoBehaviour
         CreateAudioSource();
         CreateCanvas();
         CreateEventSystem();
+        ApplyWeaponConfig();
         BuildMainMenu();
 
         // 시작할 때 전투(맵 선택) 화면을 자동으로 열지 않는다.
         // 맵 선택과 무기고 화면은 모두 비활성 상태로 시작한다.
+    }
+
+    // 무기고 표시를 실제 무기 설정(weapons.json)에 맞춘다. 인스펙터 값은 파일이 없을 때만 쓴다
+    private void ApplyWeaponConfig()
+    {
+        GameAi.WeaponConfig config = GameAi.ConfigLoader.Load<GameAi.WeaponConfig>("weapons.json");
+        if (config == null || config.weapons == null || config.weapons.Length == 0)
+            return;
+
+        int count = Mathf.Min(3, config.weapons.Length);
+        weaponDefs = new GameAi.WeaponDef[count];
+        weaponNames = new string[count];
+        magazineCurrent = new int[count];
+        magazineMaximum = new int[count];
+        reserveAmmo = new int[count];
+
+        for (int i = 0; i < count; i++)
+        {
+            GameAi.WeaponDef def = config.weapons[i];
+            weaponDefs[i] = def;
+            weaponNames[i] = WeaponKind(def.id) + "  " + def.display_name;
+            magazineCurrent[i] = def.mag_size;
+            magazineMaximum[i] = def.mag_size;
+            reserveAmmo[i] = def.reserve;
+        }
+    }
+
+    private static string WeaponKind(string id)
+    {
+        switch (id)
+        {
+            case "pistol": return "권총";
+            case "rifle": return "소총";
+            case "shotgun": return "샷건";
+            default: return id;
+        }
+    }
+
+    private GameAi.WeaponDef GetWeaponDef(int index)
+    {
+        return weaponDefs != null && index >= 0 && index < weaponDefs.Length ? weaponDefs[index] : null;
     }
 
     // =====================================================
@@ -323,6 +374,20 @@ public class MainMenuUI : MonoBehaviour
 
         Stretch(root);
 
+        // 맵 설계도·격자·스캔선 배경(맵 분위기 색을 따라 바뀐다)
+        backdrop = MenuBackdrop.Create(root, outlineColor, mapIds);
+        CreateText(
+            "OpsStatus",
+            "",
+            root,
+            14,
+            subTextColor,
+            TextAlignmentOptions.Left,
+            new Vector2(0.03f, 0.015f),
+            new Vector2(0.6f, 0.05f)
+        );
+        backdrop.SetStatus(root.Find("OpsStatus").GetComponent<TextMeshProUGUI>(), OpsSummary());
+
         CreateText(
             "GameTitle",
             gameTitle,
@@ -340,6 +405,17 @@ public class MainMenuUI : MonoBehaviour
             outlineColor,
             new Vector2(0.2f, 0.815f),
             new Vector2(0.8f, 0.819f)
+        );
+
+        CreateText(
+            "GameSubtitle",
+            "야간 단독 침투 작전",
+            root,
+            18,
+            subTextColor,
+            TextAlignmentOptions.Center,
+            new Vector2(0.2f, 0.775f),
+            new Vector2(0.8f, 0.81f)
         );
 
         CreateMenuButton(
@@ -371,6 +447,35 @@ public class MainMenuUI : MonoBehaviour
 
         CreateMapSection(root);
         CreateArmorySection(root);
+    }
+
+    private void CreateDifficultyButton(RectTransform section, string level, string label, Vector2 min, Vector2 max)
+    {
+        bool selected = GameAi.SceneFlow.SelectedDifficulty == level;
+        RectTransform rect = CreatePanel("Difficulty_" + level, section, selected ? outlineColor : new Color(0f, 0f, 0f, 0.55f), min, max);
+        Outline outline = rect.gameObject.AddComponent<Outline>();
+        outline.effectColor = outlineColor;
+        outline.effectDistance = new Vector2(1f, -1f);
+        Button button = rect.gameObject.AddComponent<Button>();
+        button.transition = Selectable.Transition.None;
+        button.onClick.AddListener(() =>
+        {
+            if (GameAi.SceneFlow.SelectedDifficulty == level) return;
+            PlaySound(mapSelectSound);
+            GameAi.SceneFlow.SelectedDifficulty = level;
+            RebuildMapSection();
+        });
+        CreateText("Label", label, rect, 17, selected ? (Color)new Color32(20, 24, 28, 255) : outlineColor,
+            TextAlignmentOptions.Center, Vector2.zero, Vector2.one);
+    }
+
+    // 난이도를 바꾸면 카드 기록이 달라지므로 맵 영역을 다시 만든다
+    private void RebuildMapSection()
+    {
+        bool active = mapSection != null && mapSection.activeSelf;
+        if (mapSection != null) Destroy(mapSection);
+        CreateMapSection(mapRoot);
+        mapSection.SetActive(active);
     }
 
     // =====================================================
@@ -413,6 +518,7 @@ public class MainMenuUI : MonoBehaviour
 
         Stretch(section);
 
+        mapRoot = root;
         mapSection = sectionObject;
         mapSection.SetActive(false);
 
@@ -425,8 +531,33 @@ public class MainMenuUI : MonoBehaviour
             outlineColor,
             TextAlignmentOptions.Left,
             new Vector2(0.33f, 0.70f),
-            new Vector2(0.82f, 0.76f)
+            new Vector2(0.55f, 0.76f)
         );
+
+        int clearedCount = 0;
+        if (mapIds != null)
+            foreach (string id in mapIds)
+                if (!string.IsNullOrEmpty(id) && GameAi.GameSession.Data.HasCleared(id)) clearedCount++;
+        CreateText(
+            "MapProgress",
+            "작전 진행  " + clearedCount + " / " + (mapIds != null ? mapIds.Length : 0),
+            section,
+            18,
+            subTextColor,
+            TextAlignmentOptions.Right,
+            new Vector2(0.55f, 0.765f),
+            new Vector2(0.85f, 0.80f)
+        );
+
+        // 난이도: 쉬움 · 보통 · 어려움. 카드의 CLEAR 기록은 고른 난이도 기준
+        string[] levels = { "easy", "normal", "hard" };
+        string[] levelNames = { "쉬움", "보통", "어려움" };
+        for (int i = 0; i < levels.Length; i++)
+        {
+            string level = levels[i];
+            float x0 = 0.56f + i * 0.1f;
+            CreateDifficultyButton(section, level, levelNames[i], new Vector2(x0, 0.705f), new Vector2(x0 + 0.09f, 0.755f));
+        }
 
         // 맵 패널 위치
         Vector2[] mapMin =
@@ -485,15 +616,58 @@ public class MainMenuUI : MonoBehaviour
 
         button.transition = Selectable.Transition.None;
 
+        // 스테이지는 1 → 2 → 3 → 4 순서로 연다(앞 스테이지를 한 번이라도 깨야 열림)
+        GameAi.SaveData save = GameAi.GameSession.Data;
+        bool unlocked = save.IsUnlocked(mapIds, index);
+        string cardMapId = mapIds != null && index < mapIds.Length ? mapIds[index] : null;
+        GameAi.MissionRecord record = cardMapId != null ? save.Find(cardMapId, GameAi.SceneFlow.SelectedDifficulty) : null;
+
         button.onClick.AddListener(() =>
         {
+            if (!unlocked)
+            {
+                PlaySound(backSound);
+                return;
+            }
             PlaySound(mapSelectSound);
             LoadMap(index);
         });
 
-        AddHoverEffect(cardObject, background);
+        if (unlocked)
+            AddHoverEffect(cardObject, background);
+        else
+            cardObject.AddComponent<EventTrigger>().triggers = new List<EventTrigger.Entry>();
+
+        // 맵 JSON에서 분위기 색·이름·규모를 읽는다. 없으면 기본 색과 인스펙터 이름
+        string mapId = mapIds != null && index < mapIds.Length ? mapIds[index] : null;
+        GameAi.MapData data = UiTheme.LoadMap(mapId);
+        Color accent = UiTheme.AccentFor(mapId);
+
+        // 카드에 올리면 배경 설계도와 색이 그 맵으로 바뀐다
+        EventTrigger cardTrigger = cardObject.GetComponent<EventTrigger>();
+        var focusEnter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
+        focusEnter.callback.AddListener(_ => { if (backdrop != null) backdrop.Focus(mapId); });
+        cardTrigger.triggers.Add(focusEnter);
+        var focusExit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
+        focusExit.callback.AddListener(_ => { if (backdrop != null) backdrop.Focus(null); });
+        cardTrigger.triggers.Add(focusExit);
+
+        CreatePanel(
+            "MapAccent",
+            cardObject.transform,
+            unlocked ? accent : inactiveColor,
+            new Vector2(0f, 0.97f),
+            new Vector2(1f, 1f)
+        );
+
+        // 카드 테두리: 열린 카드는 맵 분위기 색, 잠긴 카드는 회색
+        Outline cardOutline = cardObject.AddComponent<Outline>();
+        cardOutline.effectColor = unlocked ? new Color(accent.r, accent.g, accent.b, 0.55f) : inactiveColor;
+        cardOutline.effectDistance = new Vector2(2f, -2f);
 
         Sprite mapSprite = GetArraySprite(mapImages, index);
+        if (mapSprite == null)
+            mapSprite = UiTheme.MiniMap(data, accent, innerPanelColor);
 
         if (mapSprite != null)
         {
@@ -508,18 +682,34 @@ public class MainMenuUI : MonoBehaviour
 
         CreateText(
             "MapNumber",
-            "MAP 0" + (index + 1),
+            "STAGE 0" + (index + 1),
             cardObject.transform,
             19,
-            outlineColor,
+            accent,
             TextAlignmentOptions.Left,
             new Vector2(0.06f, 0.80f),
-            new Vector2(0.94f, 0.97f)
+            new Vector2(0.50f, 0.97f)
         );
 
         CreateText(
+            "MapStats",
+            MapStats(data),
+            cardObject.transform,
+            13,
+            subTextColor,
+            TextAlignmentOptions.Right,
+            new Vector2(0.45f, 0.80f),
+            new Vector2(0.94f, 0.97f)
+        );
+
+        string missionLabel = GetMapName(index);
+        int dash = missionLabel.LastIndexOf(" - ");
+        if (dash >= 0)
+            missionLabel = missionLabel.Substring(dash + 3);
+
+        CreateText(
             "MapName",
-            GetMapName(index),
+            data != null && !string.IsNullOrEmpty(data.name) ? data.name + "  ·  " + missionLabel : GetMapName(index),
             cardObject.transform,
             19,
             normalTextColor,
@@ -527,6 +717,113 @@ public class MainMenuUI : MonoBehaviour
             new Vector2(0.04f, 0.04f),
             new Vector2(0.96f, 0.24f)
         );
+
+        // 상태 표시: 클리어(최고 기록) / 다음 작전 / 잠김
+        if (record != null)
+            CreateStageChip(cardObject.transform, "CLEAR  " + RecordLabel(record), accent, true);
+        else if (unlocked)
+            CreateStageChip(cardObject.transform, "NEXT OP", accent, false);
+        else
+            CreateLockOverlay(cardObject.transform, index);
+    }
+
+    // 카드 이미지 오른쪽 아래의 작은 상태 표시
+    private void CreateStageChip(Transform card, string label, Color accent, bool filled)
+    {
+        RectTransform chip = CreatePanel(
+            "StageChip",
+            card,
+            filled ? accent : new Color(0f, 0f, 0f, 0.65f),
+            new Vector2(0.60f, 0.30f),
+            new Vector2(0.96f, 0.41f)
+        );
+        Outline outline = chip.gameObject.AddComponent<Outline>();
+        outline.effectColor = accent;
+        outline.effectDistance = new Vector2(1f, -1f);
+
+        CreateText(
+            "StageChipText",
+            label,
+            chip,
+            14,
+            filled ? (Color)new Color32(20, 24, 28, 255) : accent,
+            TextAlignmentOptions.Center,
+            Vector2.zero,
+            Vector2.one
+        );
+    }
+
+    // 잠긴 스테이지: 카드 전체를 어둡게 덮고 열리는 조건을 적는다
+    private void CreateLockOverlay(Transform card, int index)
+    {
+        RectTransform overlay = CreatePanel(
+            "LockOverlay",
+            card,
+            new Color(0.02f, 0.03f, 0.04f, 0.78f),
+            Vector2.zero,
+            Vector2.one
+        );
+
+        CreateText(
+            "LockTitle",
+            "LOCKED",
+            overlay,
+            30,
+            subTextColor,
+            TextAlignmentOptions.Center,
+            new Vector2(0.05f, 0.50f),
+            new Vector2(0.95f, 0.68f)
+        );
+
+        CreateText(
+            "LockHint",
+            "STAGE 0" + index + " 클리어 시 개방",
+            overlay,
+            15,
+            subTextColor,
+            TextAlignmentOptions.Center,
+            new Vector2(0.05f, 0.36f),
+            new Vector2(0.95f, 0.49f)
+        );
+    }
+
+    // 고른 난이도의 기록: 점수가 있으면 "S 4,320", 점수 없는 옛 기록은 시간 "02:31"
+    private string RecordLabel(GameAi.MissionRecord record)
+    {
+        if (record.score > 0)
+        {
+            if (scoreConfig == null) scoreConfig = GameAi.ConfigLoader.Load<GameAi.GameConfig>("game.json").score;
+            return GameAi.ScoreRules.Grade(scoreConfig, record.score) + " " + record.score.ToString("N0");
+        }
+        int seconds = Mathf.FloorToInt(record.clear_time_s);
+        return (seconds / 60).ToString("00") + ":" + (seconds % 60).ToString("00");
+    }
+
+    // 아래 상태 줄: "NIGHT OPS  ·  작전 구역 4  ·  적 80"
+    private string OpsSummary()
+    {
+        int sites = 0, hostiles = 0;
+        if (mapIds != null)
+            foreach (string id in mapIds)
+            {
+                GameAi.MapData data = UiTheme.LoadMap(id);
+                if (data == null) continue;
+                UiTheme.CountEnemies(data, out int enemies, out _);
+                sites++;
+                hostiles += enemies;
+            }
+        return "NIGHT OPS  ·  작전 구역 " + sites + "  ·  적 " + hostiles;
+    }
+
+    // "81×52m · 적 20 · 소총병 4"
+    private static string MapStats(GameAi.MapData data)
+    {
+        if (data == null || data.rows == null || data.rows.Length == 0)
+            return "";
+
+        UiTheme.CountEnemies(data, out int enemies, out int riflemen);
+        float cell = data.cell_m > 0f ? data.cell_m : 1f;
+        return Mathf.RoundToInt(data.rows[0].Length * cell) + "×" + Mathf.RoundToInt(data.rows.Length * cell) + "m  ·  적 " + enemies + "  ·  소총병 " + riflemen;
     }
 
     // =====================================================
@@ -654,6 +951,17 @@ public class MainMenuUI : MonoBehaviour
 
         CreateAmmoIndicators(rowObject.transform, index);
 
+        CreateText(
+            "WeaponMode",
+            FireModeText(GetWeaponDef(index), index),
+            rowObject.transform,
+            12,
+            subTextColor,
+            TextAlignmentOptions.Left,
+            new Vector2(0.025f, 0.03f),
+            new Vector2(0.30f, 0.22f)
+        );
+
         Sprite weaponSprite = GetArraySprite(weaponImages, index);
 
         CreateSpriteImage(
@@ -719,8 +1027,11 @@ public class MainMenuUI : MonoBehaviour
             new Vector2(0.36f, 0.94f)
         );
 
-        bool isBurst = weaponIndex == 2;
-        Sprite sprite = isBurst ? ammoBurstImage : ammoSingleImage;
+        // 연사·산탄 무기는 탄 그림 3개, 단발 무기는 1개
+        GameAi.WeaponDef def = GetWeaponDef(weaponIndex);
+        bool isShell = def != null && def.pellets > 1;
+        bool isBurst = def != null ? def.auto || isShell : weaponIndex == 1;
+        Sprite sprite = isShell && ammoShellImage != null ? ammoShellImage : isBurst ? ammoBurstImage : ammoSingleImage;
 
 
         if (isBurst)
@@ -799,6 +1110,15 @@ public class MainMenuUI : MonoBehaviour
         }
     }
 
+
+    private static string FireModeText(GameAi.WeaponDef def, int index)
+    {
+        if (def == null)
+            return index == 1 ? "연사" : "단발";
+
+        string mode = def.pellets > 1 ? "산탄 " + def.pellets + "발" : def.auto ? "연사" : "단발";
+        return mode + "  ·  사거리 " + Mathf.RoundToInt(def.range_m) + "m";
+    }
 
     // =====================================================
     // 16. 왼쪽 아래 - 보조 장비

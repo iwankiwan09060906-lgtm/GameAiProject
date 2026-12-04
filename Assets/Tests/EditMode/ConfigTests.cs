@@ -14,14 +14,17 @@ namespace GameAi.Tests
         {
             var game = ConfigLoader.Load<GameConfig>("game.json");
             Assert.AreEqual(8.4375f, game.camera_ortho_size, 1e-4f);
-            Assert.AreEqual(1.2f, game.interact_range_m, 1e-4f);
+            Assert.AreEqual(2.5f, game.interact_range_m, 1e-4f);
             Assert.AreEqual("#FFC873", game.lighting.lamp_color);
             Assert.AreEqual(90f, game.player.fov_deg, 1e-4f);
 
             var weapons = ConfigLoader.Load<WeaponConfig>("weapons.json");
             Assert.AreEqual(3, weapons.weapons.Length);
-            Assert.AreEqual(30, weapons.weapons[2].damage);
-            Assert.IsTrue(weapons.weapons[2].auto);
+            Assert.AreEqual("pistol", weapons.weapons[0].id);
+            Assert.AreEqual("shotgun", weapons.weapons[2].id);
+            Assert.AreEqual(7, weapons.weapons[2].pellets);
+            Assert.AreEqual(30, weapons.weapons[1].damage);
+            Assert.IsTrue(weapons.weapons[1].auto);
             Assert.AreEqual(120f, weapons.melee.back_arc_deg, 1e-4f);
 
             var enemies = ConfigLoader.Load<EnemyConfig>("enemies.json");
@@ -46,9 +49,9 @@ namespace GameAi.Tests
         public void 누락된_값은_기본값과_경고()
         {
             LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("interact_range_m"));
-            string json = ConfigLoader.ReadText("game.json").Replace("\"interact_range_m\": 1.2,", "");
+            string json = ConfigLoader.ReadText("game.json").Replace("\"interact_range_m\": 2.5,", "");
             var config = ConfigLoader.Parse<GameConfig>(json, "테스트");
-            Assert.AreEqual(1.2f, config.interact_range_m, 1e-4f);
+            Assert.AreEqual(2.5f, config.interact_range_m, 1e-4f);
             Assert.AreEqual(90f, config.player.fov_deg, 1e-4f);
         }
 
@@ -64,7 +67,7 @@ namespace GameAi.Tests
         {
             LogAssert.Expect(LogType.Error, new System.Text.RegularExpressions.Regex("JSON 형식 오류"));
             var config = ConfigLoader.Parse<GameConfig>("{ 깨진 내용", "테스트");
-            Assert.AreEqual(1.2f, config.interact_range_m, 1e-4f);
+            Assert.AreEqual(2.5f, config.interact_range_m, 1e-4f);
         }
 
         [Test]

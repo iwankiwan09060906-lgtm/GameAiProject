@@ -18,6 +18,9 @@ namespace GameAi
             states = new FogState[grid.Width * grid.Height];
         }
 
+        // 처음 본 칸이 생길 때마다 1씩 오른다. 탐색 기억 그림은 이 값이 바뀔 때만 다시 그린다
+        public int ExploredVersion { get; private set; }
+
         public FogState GetState(int x, int y)
         {
             return states[grid.Index(x, y)];
@@ -32,7 +35,10 @@ namespace GameAi
                 {
                     int i = grid.Index(x, y);
                     if (vision.IsVisible(x, y))
+                    {
+                        if (states[i] == FogState.Unexplored) ExploredVersion++;
                         states[i] = FogState.Visible;
+                    }
 
                     // 방금까지 보였는데 이제 안 보이면 기억으로 바꾼다. 미탐색은 그대로 둔다
                     else if (states[i] == FogState.Visible)

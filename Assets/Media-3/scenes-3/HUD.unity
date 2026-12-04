@@ -525,7 +525,7 @@ MonoBehaviour:
   gameManager: {fileID: 0}
   hudFont: {fileID: 0}
   pistolImage: {fileID: 21300000, guid: 8b5f82b771e0f4749862adcc53fce46e, type: 3}
-  silencedPistolImage: {fileID: 21300000, guid: 7943cb264e1ab8f4fbea61d8b6d53239, type: 3}
+  shotgunImage: {fileID: 21300000, guid: aae3802c4ccd2fb47a21184b47f0c98d, type: 3}
   rifleImage: {fileID: 21300000, guid: 8de5859a0856fa74fb2ce220f74339c4, type: 3}
   ammoSingleImage: {fileID: 21300000, guid: 88caa13367ab0c04f93d8535781eea89, type: 3}
   ammoBurstImage: {fileID: 21300000, guid: 1e878f979f54666419ee143b563e911f, type: 3}

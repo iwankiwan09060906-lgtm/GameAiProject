@@ -24,7 +24,7 @@ namespace GameAi
         public float camera_lookahead_ratio = 0.3f;
         public float camera_lookahead_max_m = 3f;
 
-        public float interact_range_m = 1.2f;
+        public float interact_range_m = 2.5f;
 
         // 수직동기: 0이면 끔, 1이면 모니터 주사율에 맞춤
         public int vsync_count = 1;
@@ -33,6 +33,8 @@ namespace GameAi
         public bool fixed_seed_enabled = false;
         public int fixed_seed = 12345;
         public string default_difficulty = "normal";
+        // 클리어 점수·등급(ScoreRules)
+        [OptionalKey] public ScoreConfig score = new ScoreConfig();
         public LightingConfig lighting = new LightingConfig();
         public AudioConfig audio = new AudioConfig();
         public PlayerConfig player = new PlayerConfig();
@@ -149,8 +151,9 @@ namespace GameAi
         // 부채꼴 좌우 가장자리가 어두워지는 각도 폭(도)
         [OptionalKey] public float cone_soft_deg = 6f;
 
-        // 레이가 닿은 벽·높은 가구의 윗면을 최대 몇 m까지 드러낼지. 두께가 이보다 두꺼우면 여기서 끊는다
-        [OptionalKey] public float reveal_depth_m = 2.5f;
+        // 레이가 닿은 벽·높은 가구의 윗면을 최대 몇 m까지 드러낼지. 두께가 이보다 두꺼우면 여기서 끊는다.
+        // 벽 두께(1m)보다 크면 비스듬한 레이가 벽 너머 빈 공간까지 쐐기 모양으로 드러낸다
+        [OptionalKey] public float reveal_depth_m = 1.0f;
     }
 
     // 전투 연출 값

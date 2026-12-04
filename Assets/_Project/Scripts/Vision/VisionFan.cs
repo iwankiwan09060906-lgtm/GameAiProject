@@ -12,6 +12,9 @@ namespace GameAi
         readonly float viewM;
         readonly FogConfig config;
 
+        // 그림 맵의 실제 벽 선. null이면 격자 벽 겉면에서 멈춘다
+        readonly WallLines lines;
+
         public int Rays { get; }
 
         // 레이 방향(길이 1)
@@ -26,8 +29,9 @@ namespace GameAi
         // Inner에서 완전히 어두워질 때까지의 거리(m)
         public readonly float[] Feather;
 
-        public VisionFan(GridMap grid, float fovDeg, float viewM, FogConfig config)
+        public VisionFan(GridMap grid, float fovDeg, float viewM, FogConfig config, WallLines lines = null)
         {
+            this.lines = lines;
             this.grid = grid;
             this.fovDeg = fovDeg;
             this.viewM = viewM;
@@ -67,14 +71,16 @@ namespace GameAi
                 }
 
                 // 벽·높은 가구에 막히면 그 물체의 두께만큼은 윗면이 보이고, 반대쪽 끝에서 짧게 어두워진다.
-                // 물체 너머(옆 방)는 드러나지 않는다
-                RayHit hit = Raycast.Cast(grid, origin, dir, length, RayMask.Sight);
-                float inner = hit.Distance;
-                if (hit.Hit)
+                // 맑은 끝 너머의 어두워지는 구간도 벽 너머(옆 방)로 번지지 않게 벽 윗면 끝에서 자른다
+                float inner = length;
+                if (Block(origin, dir, length + feather, out float enter, out float exit, out float edge))
                 {
-                    float exit = hit.Distance + BlockDepth(origin, dir, hit.Distance);
-                    inner = Mathf.Max(hit.Distance, exit - config.edge_wall_m);
-                    feather = exit - inner;
+                    if (enter < length)
+                    {
+                        inner = Mathf.Max(enter, exit - edge);
+                        feather = exit - inner;
+                    }
+                    else feather = Mathf.Min(feather, exit - length);
                 }
 
                 Directions[i] = dir;
@@ -84,7 +90,48 @@ namespace GameAi
             }
         }
 
-        // start 거리에서 시작해 막힌 칸이 이어지는 길이(m). 맵 밖에 닿거나 reveal_depth_m을 넘으면 거기서 끊는다
+        // maxLen 안에서 처음 막히는 곳. enter = 보이는 앞면, exit = 윗면(두께)이 끝나는 곳, edge = 끝에서 어두워지는 길이.
+        // 그림 맵에서는 격자 벽 칸 안의 그려진 선을 막힘으로 보고, 선이 없는 벽 칸 가장자리(그림으로는 바닥)는 지나간다
+        bool Block(Vector2 origin, Vector2 dir, float maxLen, out float enter, out float exit, out float edge)
+        {
+            float start = 0f;
+            while (true)
+            {
+                RayHit hit = Raycast.Cast(grid, origin + dir * start, dir, maxLen - start, RayMask.Sight);
+                enter = exit = maxLen;
+                edge = config.edge_wall_m;
+                if (!hit.Hit) return false;
+                float h = start + hit.Distance;
+                if (lines == null || !grid.InBounds(hit.Cell.x, hit.Cell.y) || grid.GetTile(hit.Cell.x, hit.Cell.y) != TileType.Wall)
+                {
+                    enter = h;
+                    exit = h + BlockDepth(origin, dir, h);
+                    return true;
+                }
+                float cellExit = CellExit(origin, dir, hit.Cell);
+                if (lines.Cross(origin, dir, hit.Cell, h, cellExit, out enter, out exit))
+                {
+                    exit = Mathf.Min(exit, enter + config.reveal_depth_m);
+                    edge = Mathf.Min(config.edge_wall_m, (exit - enter) * 0.5f);
+                    return true;
+                }
+                if (cellExit >= maxLen) { enter = exit = maxLen; return false; }
+                // 시작 칸은 막힘 검사를 하지 않으므로 이 칸 안쪽 끝에서 다시 쏜다
+                start = Mathf.Max(cellExit - 1e-4f, start + 1e-4f);
+            }
+        }
+
+        // 레이가 cell 칸을 벗어나는 거리
+        float CellExit(Vector2 origin, Vector2 dir, Vector2Int cell)
+        {
+            float cs = grid.CellSize;
+            float tx = dir.x > 1e-8f ? ((cell.x + 1) * cs - origin.x) / dir.x : dir.x < -1e-8f ? (cell.x * cs - origin.x) / dir.x : float.PositiveInfinity;
+            float ty = dir.y > 1e-8f ? ((cell.y + 1) * cs - origin.y) / dir.y : dir.y < -1e-8f ? (cell.y * cs - origin.y) / dir.y : float.PositiveInfinity;
+            return Mathf.Min(tx, ty);
+        }
+
+        // start 거리에서 시작해 막힌 칸이 이어지는 길이(m). 맵 밖에 닿거나 reveal_depth_m을 넘으면 거기서 끊는다.
+        // 그림 맵에서는 벽 칸에 닿아도 끊는다(문·가구 윗면이 옆 벽 선 너머로 번지지 않게)
         float BlockDepth(Vector2 origin, Vector2 dir, float start)
         {
             float step = grid.CellSize * 0.25f;
@@ -95,6 +142,7 @@ namespace GameAi
                 Vector2 point = origin + dir * (start + depth + step * 0.5f);
                 Vector2Int cell = grid.WorldToCell(point);
                 if (!grid.InBounds(cell.x, cell.y) || !grid.BlocksRay(cell.x, cell.y, RayMask.Sight)) break;
+                if (lines != null && grid.GetTile(cell.x, cell.y) == TileType.Wall) break;
                 depth += step;
             }
             return depth;

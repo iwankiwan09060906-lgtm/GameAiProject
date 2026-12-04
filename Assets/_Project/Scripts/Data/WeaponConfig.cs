@@ -20,8 +20,8 @@ namespace GameAi
             return new[]
             {
                 new WeaponDef { id = "pistol", display_name = "P-9", damage = 20, range_m = 15, fire_interval_s = 0.3f, noise_radius_m = 12, mag_size = 12, reserve = 36, reload_s = 1.5f, auto = false },
-                new WeaponDef { id = "silenced_pistol", display_name = "P-9 SD", damage = 17, range_m = 12, fire_interval_s = 0.3f, noise_radius_m = 3, mag_size = 10, reserve = 30, reload_s = 1.8f, auto = false },
                 new WeaponDef { id = "rifle", display_name = "AR-30", damage = 30, range_m = 30, fire_interval_s = 0.12f, noise_radius_m = 25, mag_size = 30, reserve = 90, reload_s = 2.5f, auto = true },
+                new WeaponDef { id = "shotgun", display_name = "SG-6", damage = 12, range_m = 11, fire_interval_s = 0.65f, noise_radius_m = 24, mag_size = 6, reserve = 24, reload_s = 2.4f, pellets = 7, spread_deg = 18 },
             };
         }
     }
@@ -45,6 +45,8 @@ namespace GameAi
 
         // true면 누르고 있는 동안 연사
         public bool auto = false;
+        [OptionalKey] public int pellets = 1;
+        [OptionalKey] public float spread_deg;
     }
 
     // 플레이어의 시작 장비
@@ -149,6 +151,8 @@ namespace GameAi
             new MissionMapEntry { id = "map_01", file = "maps/map_01.json", mission = "eliminate" },
         };
         public BombConfig bomb = new BombConfig();
+        // 자료 탈취 때 목표에서 Space를 누르고 있어야 하는 시간(초). 0이면 누르는 순간 확보
+        [OptionalKey] public float download_s = 4f;
     }
 
     [Serializable]

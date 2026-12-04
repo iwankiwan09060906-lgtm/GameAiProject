@@ -25,6 +25,19 @@ namespace GameAi.Tests
         }
 
         [Test]
+        public void 스테이지는_앞_맵을_깨야_순서대로_열린다()
+        {
+            var data = new SaveData();
+            string[] ids = { "map_01", "map_02", "map_03", "map_04" };
+            Assert.IsTrue(data.IsUnlocked(ids, 0));
+            Assert.IsFalse(data.IsUnlocked(ids, 1));
+            data.Submit(new MissionRecord { map = "map_01", difficulty = "hard", clear_time_s = 100f });
+            Assert.IsTrue(data.IsUnlocked(ids, 1));
+            Assert.IsFalse(data.IsUnlocked(ids, 2));
+            Assert.IsFalse(data.IsUnlocked(ids, 9));
+        }
+
+        [Test]
         public void 저장하고_다시_읽는다()
         {
             var system = new SaveSystem(dir);

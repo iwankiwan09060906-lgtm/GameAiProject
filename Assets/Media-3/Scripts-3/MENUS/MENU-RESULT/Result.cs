@@ -46,8 +46,8 @@ public sealed class Result : MonoBehaviour
     public static readonly Color PanelColor =
         new Color32(23, 29, 36, 245);
 
-    public static readonly Color AccentColor =
-        new Color32(164, 214, 164, 255);
+    // 맵 분위기 강조색(맵 JSON ui_color)
+    public static Color AccentColor => UiTheme.Accent;
 
     public static readonly Color FailureColor =
         new Color32(198, 76, 82, 255);
@@ -187,6 +187,9 @@ public sealed class Result : MonoBehaviour
     /// <summary>
     /// 팀장 측에서 결과 데이터를 전달할 때 호출하는 통합 메서드.
     /// </summary>
+    private int score;
+    private string grade = "";
+
     public void SetResultData(
         string newMapName,
         string newMissionType,
@@ -200,8 +203,12 @@ public sealed class Result : MonoBehaviour
         int newArmor,
         string newOperationTime,
         string newBestRecord,
-        bool newRecord)
+        bool newRecord,
+        int newScore = 0,
+        string newGrade = "")
     {
+        score = newScore;
+        grade = newGrade;
         mapName = newMapName;
         missionType = newMissionType;
         difficulty = newDifficulty;
@@ -239,7 +246,9 @@ public sealed class Result : MonoBehaviour
             mapName,
             missionType,
             difficulty,
-            missionSuccess
+            missionSuccess,
+            score,
+            grade
         );
 
         centerUI.SetData(

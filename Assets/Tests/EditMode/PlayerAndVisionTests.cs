@@ -79,6 +79,26 @@ namespace GameAi.Tests
         }
 
         [Test]
+        public void 그림_벽_선이_있으면_시야와_몸_주변_빛이_선에서_멈춘다()
+        {
+            // 격자 벽은 10 ~ 11m(1m 타일)이지만 그림 벽은 가운데 10.35 ~ 10.65m 선이다
+            var grid = new GridMap(40, 20, 0.5f);
+            for (int y = 0; y < 20; y++) { grid.SetTile(20, y, TileType.Wall); grid.SetTile(21, y, TileType.Wall); }
+            var lines = new WallLines(new[] { Rect.MinMaxRect(10.35f, 0f, 10.65f, 10f) }, grid);
+            var config = new FogConfig { soft_rays = 360 };
+            var fan = new VisionFan(grid, 90f, 12f, config, lines);
+
+            // 조준 방향: 격자 겉면(10m)을 지나 선 앞면까지 맑고, 선 반대쪽 끝(10.65m)에서 완전히 어둡다
+            fan.Compute(new Vector2(5f, 5f), Vector2.right);
+            Assert.AreEqual(10.5f, fan.Inner[180].x, 1e-3f);
+            Assert.AreEqual(10.65f, fan.Inner[180].x + fan.Feather[180], 1e-3f);
+
+            // 등 뒤 몸 주변 원(벽 쪽): 예전처럼 격자 벽 두께(11m)까지 번지지 않고 선 너머로 새지 않는다
+            fan.Compute(new Vector2(9.6f, 5f), Vector2.left);
+            Assert.LessOrEqual(fan.Inner[0].x + fan.Feather[0], 10.65f + 1e-3f);
+        }
+
+        [Test]
         public void 벽을_따라_미끄러진다()
         {
             var grid = new GridMap(6, 6);

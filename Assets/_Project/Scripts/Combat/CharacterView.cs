@@ -15,6 +15,9 @@ namespace GameAi
         Sprite shoot;
         Sprite melee;
         Sprite[] walk;
+        AssetCatalog assets;
+        bool integratedWeapon;
+        Sprite weaponPose;
         CharacterViewConfig config;
 
         // 걷기 애니메이션이 흐른 시간
@@ -34,6 +37,8 @@ namespace GameAi
         public void Init(string spriteName, AssetCatalog catalog, CharacterViewConfig viewConfig)
         {
             config = viewConfig;
+            assets = catalog;
+            integratedWeapon = spriteName == "player";
             idle = catalog.GetSprite(spriteName + "_idle");
             shoot = catalog.GetSprite(spriteName + "_shoot");
             walk = catalog.GetFrames(spriteName + "_walk");
@@ -59,6 +64,18 @@ namespace GameAi
         public void SetHeld(Sprite sprite)
         {
             held.sprite = sprite;
+        }
+
+        public void SetWeapon(string weaponId)
+        {
+            if (!integratedWeapon)
+            {
+                SetHeld(assets.GetSprite("held_" + weaponId));
+                return;
+            }
+            weaponPose = weaponId == "rifle" || weaponId == "shotgun"
+                ? assets.GetSprite("player_aim_" + weaponId)
+                : shoot;
         }
 
         // 바라보는 각도를 정하고 몸을 돌린다
@@ -115,10 +132,10 @@ namespace GameAi
             else walkClock = 0f;
 
             if (meleeLeft > 0f) body.sprite = melee;
-            else if (shootLeft > 0f) body.sprite = shoot;
+            else if (shootLeft > 0f) body.sprite = weaponPose != null ? weaponPose : shoot;
             else if (pose == CharacterPose.Walk && walk.Length > 0)
                 body.sprite = walk[(int)(walkClock * config.walk_fps) % walk.Length];
-            else body.sprite = idle;
+            else body.sprite = weaponPose != null ? weaponPose : idle;
         }
     }
 }

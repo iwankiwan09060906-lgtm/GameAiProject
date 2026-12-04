@@ -193,6 +193,28 @@ namespace GameAi.Tests
             CollectionAssert.Contains(map.Doors, new RectInt(0, 1, 1, 2));
         }
 
+        [Test]
+        public void 두께_2칸_벽의_2x2_문은_문_하나다()
+        {
+            var data = new MapData
+            {
+                id = "t",
+                cell_m = 0.5f,
+                rows = new[]
+                {
+                    "##DD##",
+                    "##DD##",
+                    "D....#",
+                    "D..P.#",
+                    "######",
+                },
+            };
+            ParsedMap map = MapParser.Parse(data, new List<string>());
+            Assert.AreEqual(2, map.Doors.Count);
+            CollectionAssert.Contains(map.Doors, new RectInt(2, 3, 2, 2));
+            CollectionAssert.Contains(map.Doors, new RectInt(0, 1, 1, 2));
+        }
+
         sealed class FakeDoor : IInteractable
         {
             public Vector2 Position { get; set; }

@@ -48,11 +48,9 @@ public class HealthHUD : MonoBehaviour
         new Color32(23, 29, 36, 225);
 
     // 패널 테두리와 제목 글씨 색상
-    private readonly Color outlineColor =
-        new Color32(164, 214, 164, 255);
+    private Color outlineColor => UiTheme.Accent;
 
-    private readonly Color accentColor =
-        new Color32(164, 214, 164, 255);
+    private Color accentColor => UiTheme.Accent;
 
     // 게이지가 비어 있는 부분의 색상
     private readonly Color inactiveColor =
@@ -282,8 +280,7 @@ public class HealthHUD : MonoBehaviour
         scaler.uiScaleMode =
             CanvasScaler.ScaleMode.ScaleWithScreenSize;
 
-        scaler.referenceResolution =
-            new Vector2(1920, 1080);
+        scaler.referenceResolution = UiTheme.HudReference;
 
         scaler.matchWidthOrHeight = 0.5f;
 

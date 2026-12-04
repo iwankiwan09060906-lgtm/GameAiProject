@@ -20,12 +20,36 @@ namespace GameAi
             return null;
         }
 
+        // 기록은 성공했을 때만 남으므로, 난이도와 상관없이 기록이 있으면 깬 맵이다
+        public bool HasCleared(string map)
+        {
+            foreach (MissionRecord r in records)
+                if (r.map == map) return true;
+            return false;
+        }
+
+        // 스테이지는 순서대로 연다: 첫 맵은 항상, 그 뒤는 바로 앞 맵을 한 번이라도 깼을 때
+        public bool IsUnlocked(IList<string> mapIds, int index)
+        {
+            if (index <= 0) return true;
+            return mapIds != null && index < mapIds.Count && HasCleared(mapIds[index - 1]);
+        }
+
         // 더 좋은 기록이면 바꾸고 true
         public bool Submit(MissionRecord record)
         {
             MissionRecord existing = Find(record.map, record.difficulty);
-            if (!RecordRules.IsBetter(record, existing)) return false;
-            if (existing != null) records.Remove(existing);
+            if (!RecordRules.IsBetter(record, existing))
+            {
+                // 기록(시간)은 못 깼어도 점수가 더 높으면 점수만 남긴다
+                if (existing != null && record.score > existing.score) existing.score = record.score;
+                return false;
+            }
+            if (existing != null)
+            {
+                record.score = Math.Max(record.score, existing.score);
+                records.Remove(existing);
+            }
             records.Add(record);
             return true;
         }

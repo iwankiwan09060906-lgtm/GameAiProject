@@ -12,8 +12,7 @@ public sealed class Result_L : MonoBehaviour
     private static readonly Color PanelColor =
         new Color32(23, 29, 36, 245);
 
-    private static readonly Color AccentColor =
-        new Color32(164, 214, 164, 255);
+    private static Color AccentColor => UiTheme.Accent;
 
     private static readonly Color FailureColor =
         new Color32(198, 76, 82, 255);
@@ -35,6 +34,7 @@ public sealed class Result_L : MonoBehaviour
     private TextMeshProUGUI mapValue;
     private TextMeshProUGUI missionValue;
     private TextMeshProUGUI difficultyValue;
+    private TextMeshProUGUI scoreText;
 
     public void Build(RectTransform root, TMP_FontAsset font)
     {
@@ -63,8 +63,19 @@ public sealed class Result_L : MonoBehaviour
             46,
             AccentColor,
             TextAlignmentOptions.Center,
-            new Vector2(0.05f, 0.68f),
-            new Vector2(0.95f, 0.82f)
+            new Vector2(0.05f, 0.75f),
+            new Vector2(0.95f, 0.86f)
+        );
+
+        // 등급과 점수(성공했을 때만)
+        scoreText = CreateText(
+            "ScoreText",
+            "",
+            34,
+            AccentColor,
+            TextAlignmentOptions.Center,
+            new Vector2(0.05f, 0.655f),
+            new Vector2(0.95f, 0.75f)
         );
 
         resultDivider = CreateLine(
@@ -91,10 +102,16 @@ public sealed class Result_L : MonoBehaviour
         string mapName,
         string missionType,
         string difficulty,
-        bool success)
+        bool success,
+        int score = 0,
+        string grade = "")
     {
         if (resultTitle == null)
             return;
+
+        scoreText.gameObject.SetActive(success && !string.IsNullOrEmpty(grade));
+        scoreText.text = "<size=150%>" + grade + "</size>   " + score.ToString("N0") + "점";
+        scoreText.color = success ? AccentColor : FailureColor;
 
         Color resultColor = success ? AccentColor : FailureColor;
 

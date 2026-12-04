@@ -6,14 +6,14 @@ namespace GameAi
 {
     // 문 하나. 닫힘은 이동·시야·총알·빛을 막고, 열림은 모두 통과시킨다(FN-MAP-02).
     // 열림 여부의 진짜 값은 GridMap에 있고, 이 클래스는 그림과 그림자만 맞춘다.
-    // 칸이 작은 맵(cell_m 0.5)에서는 이어진 D 칸 여러 개가 문 하나가 된다
+    // 칸이 작은 맵(cell_m 0.5)에서는 이어진 D 칸 여러 개가 문 하나가 된다.
+    // 그림은 양문: 문 폭의 반씩인 두 짝이 양 끝 경첩 쪽으로 열린다
     public sealed class Door : MonoBehaviour, IInteractable
     {
         // 열린 문 막대를 문 끝에서 안쪽으로 들이는 거리(m)
         const float BarInset = 0.06f;
 
         // shortcut: 두께·열리는 시간은 상수, 튜닝이 잦아지면 Config JSON으로 옮긴다
-        const float Thickness = 0.1f;
         const float OpenSeconds = 0.5f;
 
         // 0 = 닫힘, 1 = 활짝 열림. 화면에 보이는 문의 진행 정도
@@ -23,10 +23,10 @@ namespace GameAi
 
         // 열린 문 칸에 서 있는 대상을 찾는 데 쓴다
         IReadOnlyList<CombatTarget> occupants;
-        SpriteRenderer view;
+        // 0 = 왼쪽(세로 문은 아래) 짝, 1 = 오른쪽(위) 짝
+        SpriteRenderer[] leaves;
         ShadowCaster2D shadow;
-        Sprite horizontalBar;
-        Sprite verticalBar;
+        Sprite panel;
 
         // 가로로 놓인 문(복도를 가로막는 문)이면 가로 막대로 닫힌다
         bool isHorizontal;
@@ -73,16 +73,15 @@ namespace GameAi
         }
 
         public void Init(int id, RectInt area, GridMap map, IReadOnlyList<CombatTarget> targets,
-            SpriteRenderer renderer, ShadowCaster2D caster, Sprite horizontal, Sprite vertical)
+            SpriteRenderer[] leafRenderers, ShadowCaster2D caster, Sprite sprite)
         {
             Id = id;
             Area = area;
             grid = map;
             occupants = targets;
-            view = renderer;
+            leaves = leafRenderers;
             shadow = caster;
-            horizontalBar = horizontal;
-            verticalBar = vertical;
+            panel = sprite;
 
             // 여러 칸이면 긴 쪽 방향, 한 칸이면 양옆이 벽인지로 정한다
             if (area.width != area.height) isHorizontal = area.width > area.height;
@@ -144,19 +143,31 @@ namespace GameAi
             ApplyView();
         }
 
-        // 닫힘 자세에서 열림 자세로 막대를 회전·이동시킨다(가로 문은 0°→90°, 세로 문은 90°→0°)
+        // 닫힘 자세에서 열림 자세로 두 짝을 회전·이동시킨다(가로 문은 0°→90°, 세로 문은 90°→0°)
         void ApplyView()
         {
-            view.sprite = horizontalBar;
-            Vector2 size = view.sprite != null ? (Vector2)view.sprite.bounds.size : Vector2.one;
-            view.transform.localScale = new Vector3(length / Mathf.Max(0.01f, size.x), Thickness / Mathf.Max(0.01f, size.y), 1f);
-
+            Vector2 size = panel != null ? (Vector2)panel.bounds.size : Vector2.one;
+            float leaf = length / 2f;
+            // 두께는 한 짝 문일 때와 같게, 길이만 반으로 줄인다
+            float thickness = length / Mathf.Max(0.01f, size.x);
+            Vector2 axis = isHorizontal ? Vector2.right : Vector2.up;
             float closedAngle = isHorizontal ? 0f : 90f;
-            view.transform.rotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(closedAngle, 90f - closedAngle, progress));
+            Quaternion rotation = Quaternion.Euler(0f, 0f, Mathf.Lerp(closedAngle, 90f - closedAngle, progress));
 
-            // 열린 문은 한쪽 끝(경첩)에 붙여 그린다
-            Vector2 openCenter = Position + (isHorizontal ? Vector2.left : Vector2.up) * (length / 2f - BarInset);
-            view.transform.position = Vector2.Lerp(Position, openCenter, progress);
+            for (int i = 0; i < leaves.Length; i++)
+            {
+                SpriteRenderer view = leaves[i];
+                float side = i == 0 ? -1f : 1f;
+                view.sprite = panel;
+                view.flipX = i == 1;
+                view.transform.localScale = new Vector3(leaf / Mathf.Max(0.01f, size.x), thickness, 1f);
+                view.transform.rotation = rotation;
+
+                // 닫히면 문 가운데에서 맞닿고, 열리면 각자 끝(경첩)에 붙는다
+                Vector2 closedCenter = Position + axis * (side * leaf / 2f);
+                Vector2 openCenter = Position + axis * (side * (length / 2f - BarInset));
+                view.transform.position = Vector2.Lerp(closedCenter, openCenter, progress);
+            }
         }
     }
 }

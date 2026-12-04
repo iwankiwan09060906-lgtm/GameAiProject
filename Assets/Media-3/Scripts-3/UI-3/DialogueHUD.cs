@@ -25,8 +25,7 @@ public class DialogueHUD : MonoBehaviour
     private static readonly Color PanelColor =
         new Color32(23, 29, 36, 245);
 
-    private static readonly Color AccentColor =
-        new Color32(164, 214, 164, 255);
+    private static Color AccentColor => UiTheme.Accent;
 
     private static readonly Color TextColor =
         new Color32(235, 239, 235, 255);
@@ -298,7 +297,7 @@ public class DialogueHUD : MonoBehaviour
         scaler.uiScaleMode =
             CanvasScaler.ScaleMode.ScaleWithScreenSize;
 
-        scaler.referenceResolution = new Vector2(1920, 1080);
+        scaler.referenceResolution = UiTheme.HudReference;
         scaler.matchWidthOrHeight = 0.5f;
 
         GameObject panel = CreateUIObject(

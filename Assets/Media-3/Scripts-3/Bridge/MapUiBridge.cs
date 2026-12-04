@@ -4,7 +4,7 @@ using UnityEngine;
 /// <summary>
 /// feature/map UI(일시정지·결과 화면)를 게임 흐름(GameManager·SceneFlow)에 잇는 연결부.
 /// ProjectBuilder가 게임 씬에 놓으며, 이 컴포넌트가 있으면 GameManager는 기본 일시정지·결과·HUD 대신 feature/map UI를 쓴다.
-/// HUD(STEALTH·HEALTH·WEAPON·MISSION)와 대화(DialogueHUD)는 스스로 GameManager를 찾아 읽으므로 여기서 다루지 않는다.
+/// HUD(STEALTH·HEALTH·WEAPON·MISSION·미니맵)와 대화(DialogueHUD)는 스스로 GameManager를 찾아 읽으므로 여기서 다루지 않는다.
 /// </summary>
 public sealed class MapUiBridge : MonoBehaviour, IGameScreens
 {
@@ -22,6 +22,9 @@ public sealed class MapUiBridge : MonoBehaviour, IGameScreens
         // Result는 Start에서 Result_R을 찾고 없으면 만든다. 버튼 연결을 위해 미리 붙여 둔다
         if (result != null)
             resultButtons = result.GetComponent<Result_R>() ?? result.gameObject.AddComponent<Result_R>();
+        // 미니맵은 씬에 미리 둔 것이 없으면 여기서 만든다
+        if (FindFirstObjectByType<MiniMapHUD>(FindObjectsInactive.Include) == null)
+            new GameObject("MiniMapHUD").AddComponent<MiniMapHUD>();
         if (pause == null || result == null)
             Debug.LogWarning("[MapUiBridge] 게임 씬에 PauseUI 또는 Result가 없습니다.");
     }
@@ -38,6 +41,7 @@ public sealed class MapUiBridge : MonoBehaviour, IGameScreens
         {
             resultButtons.OnRedeployRequested.AddListener(SceneFlow.Restart);
             resultButtons.OnWithdrawRequested.AddListener(SceneFlow.LoadMainMenu);
+            resultButtons.OnNextRequested.AddListener(LoadNext);
         }
     }
 
@@ -53,10 +57,18 @@ public sealed class MapUiBridge : MonoBehaviour, IGameScreens
         {
             resultButtons.OnRedeployRequested.RemoveListener(SceneFlow.Restart);
             resultButtons.OnWithdrawRequested.RemoveListener(SceneFlow.LoadMainMenu);
+            resultButtons.OnNextRequested.RemoveListener(LoadNext);
         }
     }
 
     private void Resume() { SetPauseOpen(false); }
+
+    private void LoadNext()
+    {
+        GameManager game = FindFirstObjectByType<GameManager>();
+        if (game != null) game.LoadNextMission();
+        else SceneFlow.LoadMainMenu();
+    }
 
     public void SetPauseOpen(bool open)
     {
@@ -85,8 +97,11 @@ public sealed class MapUiBridge : MonoBehaviour, IGameScreens
             game != null ? game.Player.Health.Armor : 0,
             success ? mission.ClearTime.ToString("F3") + "초" : "-",
             best != null ? best.clear_time_s.ToString("F3") + "초" : "-",
-            newRecord);
+            newRecord,
+            success ? mission.Score : 0,
+            success ? mission.Grade : "");
         result.SetOpen(true);
+        if (resultButtons != null) resultButtons.SetNextAvailable(success && hasNext);
     }
 
     static string MissionName(string mission)

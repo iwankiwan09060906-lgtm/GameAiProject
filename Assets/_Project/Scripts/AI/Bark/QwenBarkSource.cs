@@ -1,12 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text;
 using UnityEngine;
 using UnityEngine.Networking;
 
 namespace GameAi
 {
-    // Qwen 요청 1건(bark_request)
     public sealed class BarkRequest
     {
         public int Id;
@@ -17,16 +17,15 @@ namespace GameAi
         public float Score;
         public int EpisodeId;
         public int ActionId;
-        public string Task;
         public float SentAt;
         public float QueuedAt;
         public bool FellBack;
+        public bool Cancelled;
         public bool Warmup;
         public UnityWebRequest Web;
-        public string State = "queued";
+        public string Line, Emotion;
     }
 
-    // qwen_log 1건
     public struct QwenLogEntry
     {
         public int RequestId;
@@ -40,8 +39,6 @@ namespace GameAi
         public string Result;
     }
 
-    // 상황 대사(7.22): 같은 PC의 OpenAI 호환 로컬 서버(Ollama/llama-server)에 비동기 요청한다.
-    // 동시 1건·대기열 4건, 실제 시간 2초 한도, 검증 실패·지연·서버 없음이면 기본 대사. 출력은 대사에만 쓴다
     public sealed class QwenBarkSource : IBarkLineSource
     {
         [Serializable] class ChatResponse { public Choice[] choices; }
@@ -52,7 +49,6 @@ namespace GameAi
         readonly QwenConfig config;
         readonly BarkPicker picker;
         readonly BarkConfig barks;
-        readonly EventTypeTable table;
         readonly Func<EnemyController, BarkTrigger, BarkContext> buildContext;
         readonly Func<Vector2> cameraCenter;
         readonly List<BarkRequest> queue = new List<BarkRequest>();
@@ -62,7 +58,6 @@ namespace GameAi
         readonly Dictionary<int, int> eventOwner = new Dictionary<int, int>();
         int nextId;
         int consecutiveFailures;
-        bool offlineWarned;
         bool paused;
 
         public bool Enabled { get; private set; }
@@ -78,20 +73,18 @@ namespace GameAi
         {
             get
             {
-                float sum = 0f; int n = 0;
-                foreach (QwenLogEntry e in Log) if (e.Result == "OK") { sum += e.LatencyMs; n++; }
-                return n > 0 ? sum / n : 0f;
+                var ok = Log.Where(e => e.Result == "OK").ToList();
+                return ok.Count > 0 ? ok.Average(e => e.LatencyMs) : 0f;
             }
         }
         public string Status { get { return !Enabled ? "꺼짐" : Offline ? "서버 없음" : Stopped ? "중지(연속 실패)" : "연결"; } }
 
-        public QwenBarkSource(QwenConfig qwen, BarkPicker barkPicker, BarkConfig barkConfig, EventTypeTable eventTable,
+        public QwenBarkSource(QwenConfig qwen, BarkPicker barkPicker, BarkConfig barkConfig,
             Func<EnemyController, BarkTrigger, BarkContext> contextBuilder, Func<Vector2> center, bool fixedSeed)
         {
             config = qwen;
             picker = barkPicker;
             barks = barkConfig;
-            table = eventTable;
             buildContext = contextBuilder;
             cameraCenter = center;
             Enabled = config.enabled && !fixedSeed;
@@ -100,19 +93,11 @@ namespace GameAi
                 Debug.LogWarning("[Qwen] endpoint가 로컬 주소가 아니라 끕니다: " + config.endpoint);
                 Enabled = false;
             }
-            if (Enabled && config.warmup_on_start) SendWarmup();
+            if (Enabled && config.warmup_on_start)
+                inFlight.Add(new BarkRequest { Id = ++nextId, Warmup = true, SentAt = Time.realtimeSinceStartup, Web = Post("너는 게임 속 경비병이다.", "{\"사건\":\"준비\"}", 4) });
         }
 
         public void SetPaused(bool value) { paused = value; }
-
-        // 메인 메뉴·게임 시작 때 모델을 미리 불러 둔다(첫 호출은 수십 초 걸림). 응답은 버린다
-        void SendWarmup()
-        {
-            var request = new BarkRequest { Id = ++nextId, Warmup = true, SentAt = Time.realtimeSinceStartup };
-            request.Web = Post("너는 게임 속 경비병이다.", "{\"사건\":\"준비\"}", 4);
-            request.State = "sent";
-            inFlight.Add(request);
-        }
 
         public bool TryRequest(BarkTrigger trigger, EnemyController enemy)
         {
@@ -120,7 +105,6 @@ namespace GameAi
             BarkContext context = buildContext(enemy, trigger);
             string key = context.CacheKey(trigger.When);
 
-            // 캐시에 통과 대사가 있으면 바로 쓴다
             if (cache.TryGetValue(key, out var lines))
             {
                 List<string> recent = picker.Recent(enemy.Id);
@@ -132,29 +116,23 @@ namespace GameAi
                 }
             }
 
-            // 잡담은 대기열이 비었을 때만
             if (trigger.Chatter && (queue.Count > 0 || inFlight.Count > 0)) return true;
 
-            // 같은 사건에 여러 적이 반응하면 화면 중앙에 가장 가까운 한 명만 Qwen
             if (trigger.EventId > 0 && eventOwner.TryGetValue(trigger.EventId, out int ownerId) && ownerId != enemy.Id)
             {
                 BarkRequest owner = queue.Find(r => r.Enemy.Id == ownerId && r.Trigger.EventId == trigger.EventId);
                 if (owner == null) return false;
-                float mine = Vector2.Distance(enemy.Position, cameraCenter());
-                float theirs = Vector2.Distance(owner.Enemy.Position, cameraCenter());
-                if (mine >= theirs) return false;
+                if (Vector2.Distance(enemy.Position, cameraCenter()) >= Vector2.Distance(owner.Enemy.Position, cameraCenter())) return false;
                 queue.Remove(owner);
-                FallBack(owner, "CANCELLED");
+                FallBack(owner);
             }
             if (trigger.EventId > 0) eventOwner[trigger.EventId] = enemy.Id;
 
-            // 적 1명당 진행 중 요청 1건: 새 요청이 이전 요청을 무효화
-            for (int i = queue.Count - 1; i >= 0; i--)
-                if (queue[i].Enemy.Id == enemy.Id) { queue.RemoveAt(i); }
+            queue.RemoveAll(r => r.Enemy.Id == enemy.Id);
             foreach (BarkRequest old in inFlight)
-                if (old.Enemy != null && old.Enemy.Id == enemy.Id) old.State = "cancelled";
+                if (old.Enemy != null && old.Enemy.Id == enemy.Id) old.Cancelled = true;
 
-            var request = new BarkRequest
+            queue.Add(new BarkRequest
             {
                 Id = ++nextId,
                 Trigger = trigger,
@@ -164,64 +142,61 @@ namespace GameAi
                 Score = trigger.Score,
                 EpisodeId = enemy.EpisodeId,
                 ActionId = enemy.ActionId,
-                Task = context.Task,
                 QueuedAt = Time.realtimeSinceStartup,
-            };
-            queue.Add(request);
-            // 넘치면 우선순위가 낮은 것부터 기본 대사
+            });
             while (queue.Count > config.queue_max)
             {
-                BarkRequest lowest = queue[0];
-                foreach (BarkRequest r in queue) if (r.Score < lowest.Score) lowest = r;
+                BarkRequest lowest = queue.OrderBy(r => r.Score).First();
                 queue.Remove(lowest);
-                FallBack(lowest, "DROPPED");
+                FallBack(lowest);
             }
             Requests++;
             return true;
         }
 
-        void FallBack(BarkRequest request, string reason)
+        void FallBack(BarkRequest request)
         {
             if (request.FellBack || request.Enemy == null) return;
             request.FellBack = true;
             if (!request.Enemy.IsDead) picker.SayFallback(request.Trigger, request.Enemy);
         }
 
+        static bool Stale(BarkRequest r)
+        {
+            return r.Cancelled || r.Enemy.IsDead || r.Enemy.EpisodeId != r.EpisodeId || r.Enemy.ActionId != r.ActionId;
+        }
+
         public void Tick(float dt)
         {
-            // 보낼 수 있으면 우선순위가 가장 높은 것부터
-            while (Enabled && !Offline && !Stopped && queue.Count > 0 && ActiveCount() < Mathf.Max(1, config.max_concurrent))
+            while (Enabled && !Offline && !Stopped && queue.Count > 0 && inFlight.Count(r => !r.Warmup) < Mathf.Max(1, config.max_concurrent))
             {
-                BarkRequest best = queue[0];
-                foreach (BarkRequest r in queue) if (r.Score > best.Score) best = r;
+                BarkRequest best = queue.OrderByDescending(r => r.Score).First();
                 queue.Remove(best);
                 if (best.Enemy.IsDead) continue;
                 best.SentAt = Time.realtimeSinceStartup;
                 best.Web = Post(SystemPrompt(best.Context), best.Context.ToJson(), config.max_tokens);
-                best.State = "sent";
                 inFlight.Add(best);
             }
 
             float now = Time.realtimeSinceStartup;
-            // 보내지도 못하고 2초가 지난 요청은 기본 대사
-            for (int i = queue.Count - 1; i >= 0; i--)
+            // 매 프레임 도는 곳이라 LINQ 목록을 만들지 않는다. 처리 순서는 예전처럼 앞에서부터
+            for (int i = 0; i < queue.Count;)
             {
-                if (now - queue[i].QueuedAt <= config.timeout_s) continue;
                 BarkRequest late = queue[i];
+                if (now - late.QueuedAt <= config.timeout_s) { i++; continue; }
                 queue.RemoveAt(i);
                 Count("TIMEOUT");
-                FallBack(late, "TIMEOUT");
+                FallBack(late);
             }
             for (int i = inFlight.Count - 1; i >= 0; i--)
             {
                 BarkRequest r = inFlight[i];
                 float waited = now - r.SentAt;
-                if (!r.Warmup && !r.FellBack && waited > config.timeout_s && r.State == "sent")
+                if (!r.Warmup && !r.FellBack && !r.Cancelled && waited > config.timeout_s)
                 {
-                    // 2초 초과: 기본 대사. 늦은 응답은 검증을 통과하면 캐시에만 넣는다
-                    AddLog(r, waited, "", "", "", "TIMEOUT");
+                    AddLog(r, waited, "", "TIMEOUT");
                     Count("TIMEOUT");
-                    FallBack(r, "TIMEOUT");
+                    FallBack(r);
                 }
                 if (r.Web == null || !r.Web.isDone) continue;
                 inFlight.RemoveAt(i);
@@ -235,95 +210,63 @@ namespace GameAi
             }
         }
 
-        int ActiveCount()
-        {
-            int n = 0;
-            // 예열 요청은 세지 않는다(모델을 불러오는 동안에도 요청은 보내고 2초 뒤 기본 대사로 넘어간다)
-            foreach (BarkRequest r in inFlight) if (!r.Warmup) n++;
-            return n;
-        }
-
         void Finish(BarkRequest r, float waited)
         {
-            UnityWebRequest web = r.Web;
-            bool ok = web.result == UnityWebRequest.Result.Success;
-            string body = ok ? web.downloadHandler.text : "";
-            web.Dispose();
+            bool ok = r.Web.result == UnityWebRequest.Result.Success;
+            string body = ok ? r.Web.downloadHandler.text : "";
+            r.Web.Dispose();
             r.Web = null;
             if (!ok)
             {
-                if (!offlineWarned)
-                {
-                    offlineWarned = true;
-                    Debug.LogWarning("[Qwen] 서버에 연결할 수 없어 기본 대사만 씁니다: " + config.endpoint);
-                }
+                if (!Offline) Debug.LogWarning("[Qwen] 서버에 연결할 수 없어 기본 대사만 씁니다: " + config.endpoint);
                 Offline = true;
-                if (!r.Warmup)
-                {
-                    AddLog(r, waited, "", "", "", "OFFLINE");
-                    Count("OFFLINE");
-                    FallBack(r, "OFFLINE");
-                }
+                if (r.Warmup) return;
+                AddLog(r, waited, "", "OFFLINE");
+                Count("OFFLINE");
+                FallBack(r);
                 return;
             }
             if (r.Warmup) return;
+
             r.Context.Recent.Clear();
             string content = ExtractContent(body);
-            ParseOutput(content, r.Context.DefaultEmotion, out string line, out string emotion);
-            List<string> global = new List<string>();
-            int start = Mathf.Max(0, picker.History.Count - config.history_global);
-            for (int i = start; i < picker.History.Count; i++) global.Add(picker.History[i].text);
-            string result = BarkValidator.Validate(line, r.Context, barks.banned_words, picker.Recent(r.Enemy.Id), global);
-            if (result == "OK" && r.State == "cancelled") result = "STALE";
-            if (result == "OK" && (r.Enemy.IsDead || r.Enemy.EpisodeId != r.EpisodeId || r.Enemy.ActionId != r.ActionId)) result = "STALE";
+            ParseOutput(content, r.Context.DefaultEmotion, out r.Line, out r.Emotion);
+            var global = picker.History.Skip(Mathf.Max(0, picker.History.Count - config.history_global)).Select(h => h.text).ToList();
+            string result = BarkValidator.Validate(r.Line, r.Context, barks.banned_words, picker.Recent(r.Enemy.Id), global);
+            if (result == "OK" && Stale(r)) result = "STALE";
+
             if (result == "OK")
             {
                 consecutiveFailures = 0;
-                AddToCache(r.CacheKey, line, emotion);
+                AddToCache(r.CacheKey, r.Line, r.Emotion);
             }
-            else if (result != "STALE")
+            else if (result != "STALE" && ++consecutiveFailures >= config.fail_stop_count && !Stopped)
             {
-                consecutiveFailures++;
-                if (consecutiveFailures >= config.fail_stop_count && !Stopped)
-                {
-                    Stopped = true;
-                    Debug.LogWarning("[Qwen] 검증 실패가 연속 " + consecutiveFailures + "회라 이번 실행 동안 Qwen을 끕니다.");
-                }
+                Stopped = true;
+                Debug.LogWarning("[Qwen] 검증 실패가 연속 " + consecutiveFailures + "회라 이번 실행 동안 Qwen을 끕니다.");
             }
-            if (!r.FellBack || result != "OK") AddLog(r, waited, content, line, emotion, r.FellBack && result == "OK" ? "LATE_CACHED" : result);
+            if (!r.FellBack || result != "OK") AddLog(r, waited, content, r.FellBack && result == "OK" ? "LATE_CACHED" : result);
             Count(result);
             if (r.FellBack) return;
             if (result != "OK")
             {
-                FallBack(r, result);
+                FallBack(r);
                 return;
             }
             Successes++;
-            r.Trigger.DefaultEmotion = emotion;
-            r.State = "done";
-            pendingLine[r] = (line, emotion);
+            r.Trigger.DefaultEmotion = r.Emotion;
             if (paused) held.Add(r);
             else Deliver(r);
         }
 
-        readonly Dictionary<BarkRequest, (string line, string emotion)> pendingLine = new Dictionary<BarkRequest, (string, string)>();
-
         void Deliver(BarkRequest r)
         {
-            if (!pendingLine.TryGetValue(r, out var value)) return;
-            pendingLine.Remove(r);
-            // 보류 중 상황이 바뀌었으면 버린다
-            if (r.Enemy.IsDead || r.Enemy.EpisodeId != r.EpisodeId || r.Enemy.ActionId != r.ActionId) return;
-            picker.Say(r.Enemy, r.Trigger, value.line, value.emotion, "Qwen");
+            if (!Stale(r)) picker.Say(r.Enemy, r.Trigger, r.Line, r.Emotion, "Qwen");
         }
 
         void AddToCache(string key, string line, string emotion)
         {
-            if (!cache.TryGetValue(key, out var list))
-            {
-                list = new List<(string, string)>();
-                cache[key] = list;
-            }
+            if (!cache.TryGetValue(key, out var list)) cache[key] = list = new List<(string, string)>();
             if (list.Exists(x => x.line == line)) return;
             list.Add((line, emotion));
             if (list.Count > 5) list.RemoveAt(0);
@@ -335,7 +278,7 @@ namespace GameAi
             FailCounts[result] = n + 1;
         }
 
-        void AddLog(BarkRequest r, float waited, string raw, string line, string emotion, string result)
+        void AddLog(BarkRequest r, float waited, string raw, string result)
         {
             Log.Add(new QwenLogEntry
             {
@@ -345,8 +288,8 @@ namespace GameAi
                 LatencyMs = waited * 1000f,
                 Input = r.Context != null ? r.Context.ToJson() : "",
                 Raw = raw,
-                Line = line,
-                Emotion = emotion,
+                Line = r.Line ?? "",
+                Emotion = r.Emotion ?? "",
                 Result = result,
             });
             if (Log.Count > config.log_max) Log.RemoveAt(0);
@@ -388,7 +331,6 @@ namespace GameAi
             {
                 uploadHandler = new UploadHandlerRaw(Encoding.UTF8.GetBytes(sb.ToString())),
                 downloadHandler = new DownloadHandlerBuffer(),
-                // 늦은 응답도 캐시에 넣기 위해 2초보다 길게 기다린다
                 timeout = 60,
             };
             web.SetRequestHeader("Content-Type", "application/json");
@@ -401,34 +343,24 @@ namespace GameAi
             try
             {
                 ChatResponse response = JsonUtility.FromJson<ChatResponse>(body);
-                if (response != null && response.choices != null && response.choices.Length > 0 && response.choices[0].message != null)
-                    return response.choices[0].message.content ?? "";
+                return response?.choices?.FirstOrDefault()?.message?.content ?? "";
             }
-            catch (ArgumentException) { }
-            return "";
+            catch (ArgumentException) { return ""; }
         }
 
-        // JSON 스키마 제약이 없을 때를 대비해, JSON이 아니면 글자 전체를 대사로 본다
         public static void ParseOutput(string content, string defaultEmotion, out string line, out string emotion)
         {
-            line = "";
             emotion = defaultEmotion;
-            string trimmed = BarkValidator.Clean(content);
-            if (trimmed.StartsWith("{"))
+            line = BarkValidator.Clean(content);
+            if (!line.StartsWith("{")) return;
+            try
             {
-                try
-                {
-                    BarkOutput output = JsonUtility.FromJson<BarkOutput>(trimmed);
-                    if (output != null)
-                    {
-                        line = BarkValidator.Clean(output.line);
-                        emotion = BarkValidator.FixEmotion(output.emotion, defaultEmotion);
-                        return;
-                    }
-                }
-                catch (ArgumentException) { }
+                BarkOutput output = JsonUtility.FromJson<BarkOutput>(line);
+                if (output == null) return;
+                line = BarkValidator.Clean(output.line);
+                emotion = BarkValidator.FixEmotion(output.emotion, defaultEmotion);
             }
-            line = trimmed;
+            catch (ArgumentException) { }
         }
 
         public void Dispose()

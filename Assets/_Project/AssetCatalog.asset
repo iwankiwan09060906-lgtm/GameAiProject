@@ -28,6 +28,15 @@ MonoBehaviour:
   - name: blood_4
     frames:
     - {fileID: 21300000, guid: 1aef322e5f187814f8842d17ec55f2c3, type: 3}
+  - name: bullet_pellet
+    frames:
+    - {fileID: 21300000, guid: 832e505d33eb4945832e2a74e689d388, type: 3}
+  - name: bullet_pistol
+    frames:
+    - {fileID: 21300000, guid: 7bafb88799f24e64be7244cd4bdcb946, type: 3}
+  - name: bullet_rifle
+    frames:
+    - {fileID: 21300000, guid: e99559b5881d4ddcaef979b23b3a1082, type: 3}
   - name: casing
     frames:
     - {fileID: 21300000, guid: 02a9733b87067d74fb42603a20b5d024, type: 3}
@@ -1084,6 +1093,9 @@ MonoBehaviour:
   - name: door_open
     frames:
     - {fileID: 21300000, guid: f04061829396a6245ac23f3a0cbefd99, type: 3}
+  - name: door_steel
+    frames:
+    - {fileID: 21300000, guid: 459199ed33614e56b9b76101aa8e6033, type: 3}
   - name: floor_ground
     frames:
     - {fileID: 21300000, guid: 5a409659fe8577e4680fcf2f22c4875d, type: 3}
@@ -1193,6 +1205,12 @@ MonoBehaviour:
   - name: muzzle_flash_4
     frames:
     - {fileID: 21300000, guid: 59e1d2a9b7f035b489ed075eaa4c55e8, type: 3}
+  - name: muzzle_flash_pistol
+    frames:
+    - {fileID: 21300000, guid: 9c4501fd1c7f4202bac787b9c2989e79, type: 3}
+  - name: muzzle_flash_rifle
+    frames:
+    - {fileID: 21300000, guid: bd843f6e2e144fa48f8dd8e0f4565d83, type: 3}
   - name: obj_bomb
     frames:
     - {fileID: 21300000, guid: a75ceb11963ac8a4888f1d9271a3a779, type: 3}
@@ -1217,6 +1235,12 @@ MonoBehaviour:
   - name: player
     frames:
     - {fileID: 21300000, guid: 1ef8a44d08354fe418ac4b09aaaa048e, type: 3}
+  - name: player_aim_rifle
+    frames:
+    - {fileID: 21300000, guid: 773b5f33fbde4733a9d7803796a92ab3, type: 3}
+  - name: player_aim_shotgun
+    frames:
+    - {fileID: 21300000, guid: e8d1392ae8504cf78335248381d79a5d, type: 3}
   - name: player_idle
     frames:
     - {fileID: 21300000, guid: 43031fd4e3e56e94ca7db830b595d0b3, type: 3}
@@ -1276,6 +1300,9 @@ MonoBehaviour:
   - name: weapon_rifle
     frames:
     - {fileID: 21300000, guid: acf5cec298170ae4f8fe516583ff67f7, type: 3}
+  - name: weapon_shotgun
+    frames:
+    - {fileID: 21300000, guid: 42a64ab1c89c401cb786ec4bb59398f2, type: 3}
   - name: weapon_silenced_pistol
     frames:
     - {fileID: 21300000, guid: fe482a42dc2db454d90753ddcb919538, type: 3}

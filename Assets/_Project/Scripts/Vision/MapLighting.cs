@@ -37,7 +37,7 @@ namespace GameAi
             CreateGlobal(data.ambient.indoor);
             foreach (MapLight light in data.lights)
                 CreateLamp(light);
-            CreateWallShadows(map.Grid);
+            CreateWallShadows(map.Grid, WallLines.From(data.wall_lines, map.Grid));
         }
 
         // 맵 전체에 깔리는 어두운 남색 전역광
@@ -80,16 +80,45 @@ namespace GameAi
             marker.sortingOrder = SortOrder.Prop;
         }
 
-        void CreateWallShadows(GridMap grid)
+        // 벽 겉면(바닥에서 1m 안)은 윗면이 조명을 받고 그림자만 드리운다.
+        // 그보다 안쪽(두꺼운 벽 덩어리·맵 바깥)은 자기 자신도 그림자로 덮어, 빛이 벽 속으로 번져 삼각형으로 밝게 보이지 않게 한다
+        // 그림 맵(lines 있음)은 벽 겉면 칸 대신 실제로 그려진 벽 선으로 그림자를 드리워, 빛이 그림 벽 앞에서 끊기거나 너머로 새지 않게 한다
+        void CreateWallShadows(GridMap grid, WallLines lines)
         {
-            foreach (RectInt rect in MergeShadowCells(grid))
-                CreateShadowBox(rect, root);
+            foreach (RectInt rect in MergeShadowCells(grid, lines != null))
+            {
+                ShadowCaster2D caster = CreateShadowBox(rect, root);
+                if (IsDeepSolid(grid, rect.x, rect.y))
+                    caster.castingOption = ShadowCaster2D.ShadowCastingOptions.CastAndSelfShadow;
+            }
+            if (lines == null) return;
+            foreach (Rect line in lines.Rects)
+                CreateShadowBox(line, root);
+        }
+
+        // 벽 겉면 두께(m). 맵 벽 두께(1m)와 같다
+        const float RimDepthM = 1f;
+
+        // 막힌 칸이고, 둘레 RimDepthM 안에 막히지 않은 칸이 하나도 없는지(맵 밖은 막힌 칸으로 친다)
+        public static bool IsDeepSolid(GridMap grid, int x, int y)
+        {
+            if (!IsSolid(grid, x, y)) return false;
+            int r = Mathf.CeilToInt(RimDepthM / grid.CellSize - 1e-4f);
+            for (int oy = -r; oy <= r; oy++)
+                for (int ox = -r; ox <= r; ox++)
+                {
+                    int nx = x + ox, ny = y + oy;
+                    if (grid.InBounds(nx, ny) && !IsSolid(grid, nx, ny)) return false;
+                }
+            return true;
         }
 
         // 그림자 물체 수를 줄이려고 빛을 막는 고정 칸(벽·높은 엄폐물)을 큰 사각형으로 합친다.
         // 칸마다 하나씩 만들면 맵 1에서만 수백 개가 되어 조명 계산이 느려진다.
-        // 방법: 왼쪽 아래부터 훑다가 아직 안 쓴 막힌 칸을 만나면 오른쪽으로 최대한, 위로 최대한 넓힌다
-        public static List<RectInt> MergeShadowCells(GridMap grid)
+        // 방법: 왼쪽 아래부터 훑다가 아직 안 쓴 막힌 칸을 만나면 오른쪽으로 최대한, 위로 최대한 넓힌다.
+        // 벽 겉면 칸과 안쪽 칸(IsDeepSolid)은 그림자 방식이 달라 서로 합치지 않는다
+        // skipRimWalls: 벽 겉면 칸은 빼고(그려진 벽 선이 대신 맡는다) 높은 엄폐물과 안쪽 칸만 합친다
+        public static List<RectInt> MergeShadowCells(GridMap grid, bool skipRimWalls = false)
         {
             var result = new List<RectInt>();
             var used = new bool[grid.Width * grid.Height];
@@ -97,16 +126,17 @@ namespace GameAi
             {
                 for (int x = 0; x < grid.Width; x++)
                 {
-                    if (used[grid.Index(x, y)] || !IsSolid(grid, x, y)) continue;
+                    if (used[grid.Index(x, y)] || !IsCaster(grid, x, y, skipRimWalls)) continue;
+                    bool deep = IsDeepSolid(grid, x, y);
 
-                    // 오른쪽으로 연속된 막힌 칸만큼 폭을 넓힌다
+                    // 오른쪽으로 연속된 같은 종류의 막힌 칸만큼 폭을 넓힌다
                     int width = 1;
-                    while (x + width < grid.Width && IsSolid(grid, x + width, y) && !used[grid.Index(x + width, y)])
+                    while (x + width < grid.Width && IsCaster(grid, x + width, y, skipRimWalls) && !used[grid.Index(x + width, y)] && IsDeepSolid(grid, x + width, y) == deep)
                         width++;
 
-                    // 위쪽 줄이 같은 폭 전체가 막혀 있는 동안 높이를 넓힌다
+                    // 위쪽 줄이 같은 폭 전체가 같은 종류로 막혀 있는 동안 높이를 넓힌다
                     int height = 1;
-                    while (y + height < grid.Height && RowFree(grid, used, x, y + height, width))
+                    while (y + height < grid.Height && RowFree(grid, used, x, y + height, width, deep, skipRimWalls))
                         height++;
 
                     for (int j = 0; j < height; j++)
@@ -126,11 +156,16 @@ namespace GameAi
             return type == TileType.Wall || type == TileType.CoverHigh;
         }
 
-        // y줄의 x부터 width칸이 모두 막힌 칸이고 아직 안 쓴 칸인지
-        static bool RowFree(GridMap grid, bool[] used, int x, int y, int width)
+        // y줄의 x부터 width칸이 모두 같은 종류(deep)의 막힌 칸이고 아직 안 쓴 칸인지
+        static bool IsCaster(GridMap grid, int x, int y, bool skipRimWalls)
+        {
+            return IsSolid(grid, x, y) && (!skipRimWalls || grid.GetTile(x, y) == TileType.CoverHigh || IsDeepSolid(grid, x, y));
+        }
+
+        static bool RowFree(GridMap grid, bool[] used, int x, int y, int width, bool deep, bool skipRimWalls)
         {
             for (int i = 0; i < width; i++)
-                if (used[grid.Index(x + i, y)] || !IsSolid(grid, x + i, y)) return false;
+                if (used[grid.Index(x + i, y)] || !IsCaster(grid, x + i, y, skipRimWalls) || IsDeepSolid(grid, x + i, y) != deep) return false;
             return true;
         }
 
@@ -138,10 +173,16 @@ namespace GameAi
         // ShadowCaster2D는 런타임에 모양을 넘기는 공개 API가 없어서, 꺼 둔 SpriteRenderer의 범위(= 크기를 늘린 1x1 상자)를 모양으로 쓴다
         public ShadowCaster2D CreateShadowBox(RectInt rect, Transform parent)
         {
+            return CreateShadowBox(new Rect(rect.x * cellSize, rect.y * cellSize, rect.width * cellSize, rect.height * cellSize), parent);
+        }
+
+        // m 단위 사각형 그대로
+        ShadowCaster2D CreateShadowBox(Rect rect, Transform parent)
+        {
             var go = new GameObject("ShadowBox");
             go.transform.SetParent(parent, false);
-            go.transform.position = rect.center * cellSize;
-            go.transform.localScale = new Vector3(rect.width * cellSize, rect.height * cellSize, 1f);
+            go.transform.position = rect.center;
+            go.transform.localScale = new Vector3(rect.width, rect.height, 1f);
 
             var bounds = go.AddComponent<SpriteRenderer>();
             bounds.sprite = box;

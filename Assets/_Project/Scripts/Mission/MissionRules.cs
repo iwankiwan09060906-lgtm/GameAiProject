@@ -46,6 +46,8 @@ namespace GameAi
         public float clear_time_s;
         public int detections;
         public int kills;
+        // 이 맵·난이도의 최고 점수(기록 비교와 별개로 가장 높은 점수를 남긴다). 예전 저장 파일은 0
+        public int score;
     }
 
     // 기록 비교(7.11): 클리어 시간(짧을수록, 소수점 셋째 자리) > 발각 횟수 > 처치 수(적을수록). 같으면 기존 유지

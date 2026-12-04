@@ -45,6 +45,7 @@ namespace GameAi
             line.rectTransform.sizeDelta = new Vector2(0f, 2f);
 
             portrait = UiRoot.CreateImage("Portrait", root, null);
+            portrait.preserveAspect = true;
             Widgets.Place(portrait.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(60f, 20f), new Vector2(128f, 160f));
             Image namePlate = Widgets.Fill("NamePlate", root, Widgets.Accent);
             Widgets.Place(namePlate.rectTransform, new Vector2(0f, 0.5f), new Vector2(0f, 0.5f), new Vector2(44f, -90f), new Vector2(160f, 36f));

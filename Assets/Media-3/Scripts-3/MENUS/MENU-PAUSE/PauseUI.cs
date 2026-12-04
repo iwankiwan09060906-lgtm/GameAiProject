@@ -87,8 +87,8 @@ public class PauseUI : MonoBehaviour
     internal readonly Color panelColor =
         new Color32(23, 29, 36, 245);
 
-    internal readonly Color outlineColor =
-        new Color32(164, 214, 164, 255);
+    // 맵 분위기 강조색(맵 JSON ui_color)
+    internal Color outlineColor => UiTheme.Accent;
 
     internal readonly Color inactiveColor =
         new Color32(65, 77, 88, 255);

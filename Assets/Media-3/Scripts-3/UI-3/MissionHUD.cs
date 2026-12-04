@@ -43,17 +43,14 @@ namespace GameAi
         private readonly Color panelColor =
             new Color32(23, 29, 36, 225);
 
-        private readonly Color outlineColor =
-            new Color32(164, 214, 164, 255);
+        private Color outlineColor => UiTheme.Accent;
 
-        private readonly Color accentColor =
-            new Color32(164, 214, 164, 255);
+        private Color accentColor => UiTheme.Accent;
 
         private readonly Color inactiveColor =
             new Color32(65, 77, 88, 255);
 
-        private readonly Color progressColor =
-            new Color32(164, 214, 164, 255);
+        private Color progressColor => UiTheme.Accent;
 
         private readonly Color textColor =
             new Color32(235, 239, 235, 255);
@@ -116,6 +113,9 @@ namespace GameAi
         private void Start()
         {
             gameManager = FindFirstObjectByType<GameManager>();
+
+            // 미리보기 모드는 HUD 씬을 단독으로 볼 때만 쓴다. 게임 안에서는 항상 실제 미션을 보인다
+            if (gameManager != null) displayMode = MissionDisplayMode.Auto;
 
             CreateHUD();
 
@@ -464,10 +464,7 @@ namespace GameAi
 
 
             // 게이지
-            UpdateMissionGauge(
-                mission.MissionType,
-                mission.Progress
-            );
+            UpdateMissionGauge(mission);
 
 
             // 시간은 초 단위가 바뀔 때만 갱신한다.
@@ -485,45 +482,45 @@ namespace GameAi
         // 12. 미션별 게이지 처리
         // =========================================================
 
-        private void UpdateMissionGauge(
-            string missionType,
-            float progress
-        )
+        // 모든 미션에서 게이지가 찬다: 소탕 = 처치 수, 탈취 = 다운로드, 탈취 후 탈출 = 다운로드(앞 절반) + 출구 접근(뒤 절반)
+        private int shownGaugeKey = int.MinValue;
+
+        private void UpdateMissionGauge(MissionManager mission)
         {
-            bool isStealExit =
-                missionType == "steal_exit";
-
-            SetCompactLayout(isStealExit);
-
-            // 자료 확보 후 탈출은 게이지를 표시하지 않는다.
-            if (isStealExit)
-            {
-                SetProgressVisible(false);
-                return;
-            }
-
+            SetCompactLayout(false);
             SetProgressVisible(true);
 
-            switch (missionType)
+            float progress = mission.Progress;
+            int percent = Mathf.FloorToInt(Mathf.Clamp01(progress) * 100f);
+            SetGaugeProgress(progress);
+
+            // 글자는 처치 수·퍼센트·단계가 바뀔 때만 다시 만든다(매 프레임 문자열 할당 방지)
+            int key = (mission.Kills * 1000 + percent) * 2 + (mission.Stolen ? 1 : 0);
+            if (key == shownGaugeKey) return;
+            shownGaugeKey = key;
+            switch (mission.MissionType)
             {
                 case "eliminate":
-                    SetText(progressPreviewText, "AREA CLEAR");
+                    SetText(progressPreviewText, "AREA CLEAR  " + mission.Kills + " / " + mission.TotalEnemies);
                     break;
 
                 case "steal":
-                    SetText(progressPreviewText, "DATA ACQUISITION");
+                    SetText(progressPreviewText, (mission.Stolen ? "DATA SECURED  " : "DATA DOWNLOAD  ") + percent + "%");
+                    break;
+
+                case "steal_exit":
+                    SetText(progressPreviewText, (mission.Stolen ? "EXFILTRATION  " : "DATA DOWNLOAD  ") + percent + "%");
                     break;
 
                 case "bomb":
-                    SetText(progressPreviewText, "BOMB DEFUSAL");
+                    SetText(progressPreviewText, "BOMB DEFUSAL  " + percent + "%");
                     break;
 
                 default:
-                    SetText(progressPreviewText, "MISSION PROGRESS");
+                    SetText(progressPreviewText, "MISSION PROGRESS  " + percent + "%");
                     break;
             }
 
-            SetGaugeProgress(progress);
         }
 
 
@@ -563,20 +560,9 @@ namespace GameAi
                 GetPreviewObjectiveText(missionType)
             );
 
-            bool isStealExit =
-                missionType == "steal_exit";
-
-            SetCompactLayout(isStealExit);
-
-            if (isStealExit)
-            {
-                SetProgressVisible(false);
-            }
-            else
-            {
-                SetProgressVisible(true);
-                UpdatePreviewGauge(missionType);
-            }
+            SetCompactLayout(false);
+            SetProgressVisible(true);
+            UpdatePreviewGauge(missionType);
 
             bool isCountdown = missionType == "bomb";
 
@@ -694,6 +680,13 @@ namespace GameAi
 
                     previewProgress =
                         previewObjectiveCompleted ? 1f : 0f;
+                    break;
+
+                case "steal_exit":
+                    SetText(progressPreviewText, "EXFILTRATION");
+
+                    previewProgress =
+                        previewObjectiveCompleted ? 1f : 0.5f;
                     break;
 
                 case "bomb":
@@ -846,6 +839,7 @@ namespace GameAi
             hasPreviousLayout = false;
 
             previousGaugeProgress = -1f;
+            shownGaugeKey = int.MinValue;
 
             previousTimeSeconds = -1;
             previousTimeCountdown = false;

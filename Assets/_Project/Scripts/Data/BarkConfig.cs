@@ -88,6 +88,8 @@ namespace GameAi
 
         // 대사 출처 구분 ("manual": 수동 작성 대사 / "pregen": LLM 사전 생성 대사)
         public string source = "manual";
+
+        [OptionalKey] public string situation = "";
     }
 
     /// <summary>
@@ -134,7 +136,7 @@ namespace GameAi
         /// 우선순위: [1순위: 정확한 코드 + 전용 성격/긴장도] -> [2순위: 정확한 코드 + 범용(any)]
         ///          -> [3순위: 상위 별칭(Alias) + 전용 성격/긴장도] -> [4순위: 상위 별칭(Alias) + 범용(any)]
         /// </summary>
-        public static string Pick(BarkConfig config, string when, string tensionKo, string persona, IList<string> recent, RandomSource rng, out string emotion)
+        public static string Pick(BarkConfig config, string when, string tensionKo, string persona, IList<string> recent, RandomSource rng, out string emotion, string situation = "")
         {
             emotion = "";
             var candidates = new List<(string line, string emotion)>();
@@ -146,12 +148,28 @@ namespace GameAi
                 string key = pass == 0 ? when : Alias(when);
                 if (key == null) continue;
 
-                // 1단계: 현재 긴장도나 성격이 명시적으로 지정된 전용 대사만 우선 수집
-                Collect(config, key, tensionKo, persona, true, candidates);
-
-                // 2단계: 전용 대사가 없으면 조건이 모두 "any"인 범용 대사까지 넓혀서 수집
-                if (candidates.Count == 0)
-                    Collect(config, key, tensionKo, persona, false, candidates);
+                int bestScore = -1;
+                foreach (BarkEntry entry in config.barks)
+                {
+                    if (entry == null || entry.when != key || entry.lines == null) continue;
+                    bool anyTension = string.IsNullOrEmpty(entry.tension) || entry.tension == "any";
+                    bool anyPersona = string.IsNullOrEmpty(entry.persona) || entry.persona == "any";
+                    bool anySituation = string.IsNullOrEmpty(entry.situation);
+                    if ((!anyTension && entry.tension != tensionKo) || (!anyPersona && entry.persona != persona) ||
+                        (!anySituation && entry.situation != situation)) continue;
+                    int score = (anyTension ? 0 : 1) + (anyPersona ? 0 : 1) + (anySituation ? 0 : 2);
+                    if (score < bestScore) continue;
+                    foreach (string line in entry.lines)
+                    {
+                        if (string.IsNullOrEmpty(line)) continue;
+                        if (score > bestScore)
+                        {
+                            candidates.Clear();
+                            bestScore = score;
+                        }
+                        candidates.Add((line, entry.emotion));
+                    }
+                }
             }
 
             // 일치하는 대사가 전혀 없으면 null 반환
@@ -167,28 +185,5 @@ namespace GameAi
             return chosen.line;
         }
 
-        /// <summary>
-        /// config.barks를 순회하며 조건(키, 긴장도, 성격)에 부합하는 (대사, 감정) 쌍을 리스트에 수집합니다.
-        /// </summary>
-        /// <param name="specificOnly">true이면 긴장도와 성격이 모두 "any"인 범용 항목을 제외합니다.</param>
-        static void Collect(BarkConfig config, string key, string tensionKo, string persona, bool specificOnly, List<(string, string)> into)
-        {
-            foreach (BarkEntry entry in config.barks)
-            {
-                if (entry == null || entry.when != key || entry.lines == null) continue;
-
-                bool tAny = string.IsNullOrEmpty(entry.tension) || entry.tension == "any";
-                bool pAny = string.IsNullOrEmpty(entry.persona) || entry.persona == "any";
-
-                // 긴장도 조건 불일치 또는 성격 조건 불일치 시 건너뜀
-                if (!(tAny || entry.tension == tensionKo) || !(pAny || entry.persona == persona)) continue;
-
-                // 전용 대사만 모으는 단계(specificOnly == true)에서는 둘 다 "any"인 범용 대사 제외
-                if (specificOnly && tAny && pAny) continue;
-
-                foreach (string line in entry.lines)
-                    if (!string.IsNullOrEmpty(line)) into.Add((line, entry.emotion));
-            }
-        }
     }
 }

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "enabled": true,
+  "enabled": false,
   "endpoint": "http://127.0.0.1:11434/v1/chat/completions",
   "model": "qwen2.5:7b",
   "warmup_on_start": true,

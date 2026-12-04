@@ -137,7 +137,7 @@ namespace GameAi
             heatTexture.Apply();
         }
 
-        public void Tick(bool toggle, GameManager game, Camera camera, PerfProbe perf, PerfProbe aiPerf, QwenBarkSource qwen)
+        public void Tick(bool toggle, GameManager game, Camera camera, PerfProbe perf, PerfProbe aiPerf)
         {
             if (toggle) SetVisible(!Visible);
             noises.RemoveAll(n => GameClock.Time - n.time > NoiseShowSeconds);
@@ -179,21 +179,16 @@ namespace GameAi
               .Append("  프레임 ").Append(perf.AverageFrameMs.ToString("F1")).Append("ms (최대 ").Append(perf.MaxFrameMs.ToString("F1")).Append(")\n");
             sb.Append("AI ").Append(aiPerf.AverageSectionMs.ToString("F2")).Append("ms (최대 ").Append(aiPerf.MaxSectionMs.ToString("F2")).Append(")  경로 ").Append(game.Director.PathsThisFrame).Append("건/프레임\n");
             sb.Append("전역 경계 ").Append(game.Director.GlobalAlertLevel).Append("  돌풍 ").Append(game.Director.GustActive ? "예" : "아니오").Append('\n');
-            if (qwen != null)
-            {
-                sb.Append("Qwen ").Append(qwen.Status).Append("  요청 ").Append(qwen.Requests).Append(" 성공 ").Append(qwen.Successes)
-                  .Append(" 캐시 ").Append(qwen.CacheHits).Append(" 평균 ").Append(qwen.AverageLatencyMs.ToString("F0")).Append("ms 대기 ").Append(qwen.QueueCount).Append('\n');
-                foreach (var kv in qwen.FailCounts) sb.Append("  ").Append(kv.Key).Append(' ').Append(kv.Value).Append('\n');
-            }
-            sb.Append("(적을 오른쪽 클릭하면 마지막 상황 입력)");
+            sb.Append("사전 작성 대사 ").Append(game.Barks.Spoken).Append('\n');
+            sb.Append("(적을 오른쪽 클릭하면 마지막 대사 표시)");
             stats.text = sb.ToString();
             detail.text = "";
-            if (selectedEnemy >= 0 && qwen != null)
+            for (int i = game.Barks.History.Count - 1; i >= 0; i--)
             {
-                QwenLogEntry? entry = qwen.LastFor(selectedEnemy);
-                detail.text = entry.HasValue
-                    ? "#" + selectedEnemy + " " + entry.Value.Code + " → " + entry.Value.Result + " " + entry.Value.LatencyMs.ToString("F0") + "ms\n입력 " + entry.Value.Input + "\n출력 " + entry.Value.Raw
-                    : "#" + selectedEnemy + " Qwen 기록 없음";
+                var entry = game.Barks.History[i];
+                if (entry.enemyId != selectedEnemy) continue;
+                detail.text = "#" + selectedEnemy + " [" + entry.emotion + "] " + entry.text;
+                break;
             }
         }
     }

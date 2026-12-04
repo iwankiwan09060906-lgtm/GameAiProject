@@ -10,18 +10,16 @@ namespace GameAi
         readonly GridMap grid;
         readonly IReadOnlyList<CombatTarget> targets;
         readonly CharacterView view;
-        readonly AssetCatalog catalog;
         readonly int ownerId;
 
         public WeaponInventory Inventory { get; }
 
         public WeaponController(GridMap grid, IReadOnlyList<CombatTarget> targets, CharacterView view,
-            AssetCatalog catalog, WeaponConfig config, int ownerId)
+            WeaponConfig config, int ownerId)
         {
             this.grid = grid;
             this.targets = targets;
             this.view = view;
-            this.catalog = catalog;
             this.ownerId = ownerId;
             Inventory = new WeaponInventory(config.weapons, config.switch_delay_s);
 
@@ -55,7 +53,25 @@ namespace GameAi
         void Fire(Vector2 position, Vector2 aimDir)
         {
             WeaponDef weapon = Inventory.Current.Def;
-            HitResult hit = Hitscan.Cast(grid, position, aimDir, weapon.range_m, targets, Team.Player);
+            int count = Mathf.Max(1, weapon.pellets);
+            HitResult center;
+            HitResult[] pellets = count > 1 ? new HitResult[count] : null;
+            Vector2[] pelletEnds = pellets != null ? new Vector2[count] : null;
+            if (pellets != null)
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    float angle = Mathf.Lerp(-0.5f, 0.5f, (float)i / (count - 1)) * weapon.spread_deg;
+                    Vector2 direction = MathUtil.Rotate(aimDir, angle);
+                    pellets[i] = Hitscan.Cast(grid, position, direction, weapon.range_m, targets, Team.Player);
+                    pelletEnds[i] = pellets[i].End;
+                }
+                center = pellets[count / 2];
+            }
+            else
+            {
+                center = Hitscan.Cast(grid, position, aimDir, weapon.range_m, targets, Team.Player);
+            }
 
             view.PlayShoot();
 
@@ -69,18 +85,25 @@ namespace GameAi
                 muzzlePos = muzzle,
                 dir = aimDir,
                 weaponId = weapon.id,
-                endPos = hit.End,
+                endPos = center.End,
+                pelletEnds = pelletEnds,
             });
             // 총소리(7.21). 소음권총은 flag로 표시해 점수·대사 방식을 바꾼다
             WorldEvents.Raise("SND_GUNSHOT", position, ownerId, -1, weapon.noise_radius_m, weapon.id == "silenced_pistol");
             PublishAmmo();
 
+            if (pellets == null) ApplyDamage(center, weapon.damage);
+            else foreach (HitResult pellet in pellets) ApplyDamage(pellet, weapon.damage);
+        }
+
+        void ApplyDamage(HitResult hit, int damage)
+        {
             if (hit.HitTarget)
             {
                 EventBus.Publish(new DamageEvent
                 {
                     targetId = hit.TargetId,
-                    amount = weapon.damage,
+                    amount = damage,
                     attackerId = ownerId,
                     hitPoint = hit.End,
                     kind = DamageKind.Bullet,
@@ -92,7 +115,7 @@ namespace GameAi
         // 손에 든 총 그림을 현재 무기(held_{id})로 바꾼다
         void ShowCurrentWeapon()
         {
-            view.SetHeld(catalog.GetSprite("held_" + Inventory.Current.Def.id));
+            view.SetWeapon(Inventory.Current.Def.id);
         }
 
         void PublishAmmo()

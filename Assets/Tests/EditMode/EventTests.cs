@@ -31,7 +31,7 @@ namespace GameAi.Tests
             Assert.AreEqual(60f, table.Get("SND_GUNSHOT").score);
             Assert.AreEqual(30f, table.Get("SND_GUNSHOT").score_silenced);
             Assert.AreEqual("instant", table.Get("SND_GUNSHOT").bark);
-            Assert.AreEqual("qwen", table.Get("SND_GUNSHOT").bark_silenced);
+            Assert.AreEqual("prepared", table.Get("SND_GUNSHOT").bark_silenced);
             Assert.AreEqual(-1f, table.Get("CLU_CORPSE").lifetime_s);
             Assert.AreEqual(5, table.Get("CLU_CORPSE").priority);
             Assert.AreEqual(0.3f, table.Get("CLU_CASING").min_light);

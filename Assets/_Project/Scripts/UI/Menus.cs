@@ -245,6 +245,7 @@ namespace GameAi
             body.text = "클리어 시간  " + (success ? mission.ClearTime.ToString("F3") + "초" : "-") +
                         "\n발각 횟수  " + mission.Detections +
                         "\n처치 수  " + mission.Kills +
+                        (success ? "\n점수  " + mission.Score.ToString("N0") + "  (" + mission.Grade + ")" : "") +
                         (success ? "\n최고 기록  " + (newRecord ? "갱신!" : "유지") : "") +
                         (saveFailed ? "\n(저장 실패: 기록 없이 진행)" : "");
             nextButton.gameObject.SetActive(success && hasNext);

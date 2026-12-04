@@ -20,7 +20,7 @@ namespace GameAi
         public bool Flag;
     }
 
-    // 대사를 고르고 표시한다(7.18). 상황 대사(Qwen, 7.22)는 lineSource가 맡고, 없거나 실패하면 기본 대사.
+    // 상황에 맞는 사전 작성 대사를 골라 표시한다.
     // 대사는 AI 상태를 읽기만 하고 아무것도 바꾸지 않는다.
     public sealed class BarkPicker : MonoBehaviour
     {
@@ -162,7 +162,7 @@ namespace GameAi
             bool nearCenter = Vector2.Distance(enemy.Position, cameraCenter()) <= screenCenterM;
             repeats.TryGetValue((enemy.Id, enemy.EpisodeId, trigger.When), out int count);
             trigger.Score = Score(priority, enemy.Tension, nearCenter, count);
-            // 0.5초 안에 여러 계기가 오면 점수가 가장 높은 하나로 합친다
+            // 대기 중인 계기 중 우선순위가 가장 높은 것을 남긴다.
             if (pending.TryGetValue(trigger.EnemyId, out BarkTrigger existing))
             {
                 if (trigger.Score <= existing.Score && !trigger.Instant) return;
@@ -239,12 +239,16 @@ namespace GameAi
             SayFallback(trigger, enemy);
         }
 
-        // 기본 대사로 바로 말한다(즉시 이벤트, Qwen 꺼짐·실패·지연)
+        // 미리 작성한 문장 중 구체적인 상황에 맞는 대사를 바로 표시한다.
         public void SayFallback(BarkTrigger trigger, EnemyController enemy)
         {
-            string line = BarkFallback.Pick(config, trigger.When, SuspicionMeter.TensionKo(enemy.Tension), enemy.Persona, Recent(enemy.Id), Rng.Fx, out string emotion);
+            string situation = !trigger.Direct ? "radio"
+                : trigger.When == "SND_GUNSHOT" && trigger.Flag ? "suppressed"
+                : RepeatCount(enemy, trigger.When) > 0 ? "repeat" : "";
+            string line = BarkFallback.Pick(config, trigger.When, SuspicionMeter.TensionKo(enemy.Tension),
+                enemy.Persona, Recent(enemy.Id), Rng.Fx, out string emotion, situation);
             if (line == null) return;
-            Say(enemy, trigger, line, string.IsNullOrEmpty(emotion) ? trigger.DefaultEmotion : emotion, "Fallback");
+            Say(enemy, trigger, line, string.IsNullOrEmpty(emotion) ? trigger.DefaultEmotion : emotion, "Prepared");
         }
 
         // Qwen 결과도 이 함수로 표시한다. 3초 간격·생존·화면 표시를 다시 확인한다

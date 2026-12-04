@@ -19,6 +19,9 @@ public sealed class Result_R : MonoBehaviour
     // 게임 연결부(MapUiBridge)가 코드로 기능을 잇는 통로
     public UnityEvent OnRedeployRequested => onRedeployRequested;
     public UnityEvent OnWithdrawRequested => onWithdrawRequested;
+    // 성공하고 다음 스테이지가 있으면 재출격 버튼이 "다음 작전"이 되어 이 이벤트를 보낸다
+    public UnityEvent OnNextRequested { get; } = new UnityEvent();
+    private bool nextMode;
 
     [Header("효과음")]
     [SerializeField] private AudioClip hoverSound;
@@ -30,8 +33,7 @@ public sealed class Result_R : MonoBehaviour
     private static readonly Color PanelColor =
         new Color32(23, 29, 36, 245);
 
-    private static readonly Color AccentColor =
-        new Color32(164, 214, 164, 255);
+    private static Color AccentColor => UiTheme.Accent;
 
     private static readonly Color FailureColor =
         new Color32(198, 76, 82, 255);
@@ -64,7 +66,7 @@ public sealed class Result_R : MonoBehaviour
     private TextMeshProUGUI bestRecordValue;
     private TextMeshProUGUI newRecordText;
 
-    private Color currentResultColor = AccentColor;
+    private Color currentResultColor = UiTheme.DefaultAccent;
 
     public void Build(RectTransform root, TMP_FontAsset font)
     {
@@ -324,7 +326,17 @@ public sealed class Result_R : MonoBehaviour
     private void OnRedeployClicked()
     {
         PlaySound(clickSound);
-        onRedeployRequested?.Invoke();
+        if (nextMode) OnNextRequested.Invoke();
+        else onRedeployRequested?.Invoke();
+    }
+
+    // 성공 + 다음 스테이지가 있으면 첫 버튼을 "다음 작전"으로 바꾼다
+    public void SetNextAvailable(bool available)
+    {
+        nextMode = available;
+        Transform button = section != null ? section.Find("RedeployButton") : null;
+        TextMeshProUGUI label = button != null ? button.GetComponentInChildren<TextMeshProUGUI>() : null;
+        if (label != null) label.text = available ? "다음 작전  >" : "작전 재출격";
     }
 
     private void OnWithdrawClicked()

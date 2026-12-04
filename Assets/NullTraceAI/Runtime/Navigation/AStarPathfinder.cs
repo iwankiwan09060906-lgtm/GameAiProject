@@ -1,7 +1,7 @@
 // 역할: GridMap의 칸 정보를 받아, 시작에서 목표까지 이동 비용이 가장 작은 경로를 계산한다.
 // 연결: GridWorld2D가 지도를 준비하고 EnemyAgent가 이 함수를 호출한 뒤 반환된 경로를 따라 움직인다.
 // 이 파일은 좌표 목록만 계산한다. 실제 이동 속도, 월드 좌표 변환, Collider2D 검사는 어댑터의 역할이다.
-// 읽는 순서: GridMap.cs → TryFindPath의 탐색 흐름 → FindBestIndex의 선택 기준 → Heuristic의 계산식.
+// 읽는 순서: GridMap.cs → TryFindPath의 탐색 흐름 → Entry.Before의 선택 기준 → Heuristic의 계산식.
 // NavigationTests.cs에는 벽 우회·모서리 차단 등의 예와 별도 Dijkstra 알고리즘을 이용한 비교가 있다.
 using System;
 using System.Collections.Generic;
@@ -10,7 +10,7 @@ using UnityEngine;
 namespace NullTrace.AI
 {
     // 객체를 따로 만들지 않고 사용하는 길찾기 함수 모음이다. NavMesh 없이 A*를 직접 구현한다.
-    // 지도·시작·목표를 입력받아 성공 여부와 경로를 돌려주며, 탐색 기록은 호출 사이에 공유하지 않는다.
+    // 지도·시작·목표를 입력받아 성공 여부와 경로를 돌려준다. 작업 배열은 재사용하지만 탐색 기록은 호출 사이에 섞이지 않는다.
     public static class AStarPathfinder
     {
         // 현재 칸에 더할 상대 좌표다. (0, 1)은 위로 한 칸, (1, 1)은 오른쪽 위로 한 칸이다.
@@ -62,50 +62,55 @@ namespace NullTrace.AI
 
             // open(열린 목록): 발견했지만 아직 이웃을 조사하지 않은 후보들이다. 처음에는 시작 칸만 있다.
             // closed(닫힌 목록): 최단 비용을 확정하고 조사를 마친 칸들이다. 다시 조사하는 낭비를 막는다.
-            // costs는 칸별 g, 즉 시작에서 그 칸까지 지금까지 발견한 최소 이동 비용을 기억한다.
-            // parents는 '그 칸에 가장 싸게 도달하려면 직전에 어느 칸을 거쳤나'를 기억한다.
-            // 매번 새로 만들므로 문이 닫혔다 열리거나 다른 적이 호출해도 이전 탐색 기록이 섞이지 않는다.
-            var open = new List<Vector2Int> { start };
-            var closed = new HashSet<Vector2Int>();
-            var costs = new Dictionary<Vector2Int, long> { [start] = 0 };
-            var parents = new Dictionary<Vector2Int, Vector2Int>();
+            // costs는 칸별 g, parents는 그 칸에 가장 싸게 도달할 때 직전 칸이다.
+            // 큰 지도에서 반복 호출해도 느려지지 않도록 칸 번호(y*Width+x) 배열을 재사용하고,
+            // 이번 탐색 번호(stamp)가 찍힌 칸만 유효한 기록으로 본다. 그래서 호출 사이에 기록이 섞이지 않는다.
+            // open은 (f, h, y, x) 오름차순 최소 힙이다. 비용이 줄면 새 항목을 넣고, 꺼낼 때 낡은 항목은 버린다.
+            // 한 칸의 h는 고정이고 g는 줄기만 하므로, 유효한 항목 중 최소는 예전 선형 탐색의 선택과 같다.
+            Scratch s = Scratch.For(grid.Width * grid.Height);
+            int width = grid.Width;
+            int startIndex = start.y * width + start.x;
+            s.Touch(startIndex);
+            s.Costs[startIndex] = 0;
+            s.Push(new Entry(Heuristic(start, goal, allowDiagonal), Heuristic(start, goal, allowDiagonal), start, 0));
 
-            while (open.Count > 0)
+            while (s.Count > 0)
             {
-                // 후보 중 예상 총비용 f=g+h가 가장 작은 칸을 꺼낸다. h는 남은 비용의 낙관적인 추정이다.
-                // 예: 시작 (0,0), 현재 (1,1), 목표 (3,2), 대각 허용인 빈 지도라면
-                // g=14, h=대각 1회 14+직교 1회 10=24이므로 f=38이다. 자세한 동점 규칙은 아래에 있다.
-                int bestIndex = FindBestIndex(open, costs, goal, allowDiagonal);
-                Vector2Int current = open[bestIndex];
-                open.RemoveAt(bestIndex);
+                Entry entry = s.Pop();
+                Vector2Int current = entry.Cell;
+                int currentIndex = current.y * width + current.x;
+                if (s.Closed[currentIndex] || entry.G != s.Costs[currentIndex])
+                    continue;
                 // 목표를 '처음 발견했을 때'가 아니라 '최선 후보로 꺼냈을 때' 끝내야 최단 경로가 확정된다.
                 if (current == goal)
                 {
-                    // parents는 앞으로 갈 칸이 아니라 바로 전 칸을 가리킨다.
-                    // S→A→G였다면 G, A, S 순서로 모은 뒤 Reverse로 S, A, G 순서로 뒤집는다.
+                    // parents는 바로 전 칸을 가리킨다. G, A, S 순서로 모은 뒤 뒤집는다.
                     path.Add(current);
-                    while (current != start)
+                    int index = currentIndex;
+                    while (index != startIndex)
                     {
-                        current = parents[current];
-                        path.Add(current);
+                        index = s.Parents[index];
+                        path.Add(new Vector2Int(index % width, index / width));
                     }
                     path.Reverse();
                     return true;
                 }
 
                 // 이 구현의 h는 일관적인 휴리스틱이므로 꺼낸 칸을 더 싼 경로로 다시 열 필요가 없다.
-                // 따라서 확정된 칸은 closed에 넣고, 남은 이웃 중 이동 가능한 후보만 조사한다.
-                closed.Add(current);
+                s.Closed[currentIndex] = true;
                 int directionCount = allowDiagonal ? Directions.Length : 4;
                 for (int i = 0; i < directionCount; i++)
                 {
                     Vector2Int direction = Directions[i];
                     Vector2Int next = current + direction;
-                    if (!grid.IsWalkable(next) || closed.Contains(next))
+                    if (!grid.IsWalkable(next))
+                        continue;
+                    int nextIndex = next.y * width + next.x;
+                    s.Touch(nextIndex);
+                    if (s.Closed[nextIndex])
                         continue;
 
-                    // x와 y가 동시에 변하면 대각 이동이다. (0,0)→(1,1)에서는 도착 (1,1)뿐 아니라
-                    // 옆의 (1,0)과 (0,1)도 모두 비어 있어야 한다. 하나만 벽이어도 모서리를 스치며 못 지난다.
+                    // 대각 이동은 옆의 두 직교 칸도 모두 비어 있어야 한다. 하나만 벽이어도 모서리를 스치며 못 지난다.
                     bool diagonal = direction.x != 0 && direction.y != 0;
                     if (diagonal &&
                         (!grid.IsWalkable(current + new Vector2Int(direction.x, 0)) ||
@@ -113,64 +118,114 @@ namespace NullTrace.AI
                         continue;
 
                     // 물리 벽의 모서리 규칙과 이동 목적의 구역 규칙은 둘 다 지킨다.
-                    // 구역 검사는 실제 대각 구간에 적용한다. 지나가지 않는 옆 칸의 중심까지 구역 안일 필요는 없다.
                     if (canTraverse != null && !canTraverse(current, next))
                         continue;
 
-                    // 비용은 초나 미터가 아닌 경로 비교용 점수다. 직교 한 칸을 10으로 두고,
-                    // 더 긴 대각 한 칸은 약 10×√2를 정수로 나타낸 14를 쓴다. 두 직교 이동의 20보다 싸다.
-                    // 현재 칸까지의 g에 한 걸음 비용을 더한다. long은 긴 경로의 누적값에 여유를 준다.
-                    long cost = costs[current] + (diagonal ? 14 : 10);
-                    bool discovered = costs.TryGetValue(next, out long previousCost);
-                    // 이미 비용 30인 길을 찾았는데 새 길도 30이거나 40이면 바꾸지 않는다.
-                    // 더 싼 길만 채택하므로, 동점 때 부모가 계속 바뀌며 결과가 흔들리는 일도 막는다.
-                    if (discovered && cost >= previousCost)
+                    // 직교 한 칸 10, 대각 한 칸 14(≈10×√2). 더 싼 길만 채택해 동점 때 부모가 흔들리지 않는다.
+                    long cost = s.Costs[currentIndex] + (diagonal ? 14 : 10);
+                    if (cost >= s.Costs[nextIndex])
                         continue;
-
-                    // 예: 기존 40보다 새 길 30이 싸면 비용과 부모를 함께 고친다.
-                    // 처음 찾은 칸만 open에 추가한다. 이미 후보였던 칸은 다음 선택 때 최신 costs로 비교된다.
-                    costs[next] = cost;
-                    parents[next] = current;
-                    if (!discovered)
-                        open.Add(next);
+                    s.Costs[nextIndex] = cost;
+                    s.Parents[nextIndex] = currentIndex;
+                    long h = Heuristic(next, goal, allowDiagonal);
+                    s.Push(new Entry(cost + h, h, next, cost));
                 }
             }
 
             // 모든 후보를 조사했는데 목표를 꺼내지 못했다. 벽이 길을 완전히 끊은 경우 등이 해당한다.
-            // 경로는 성공할 때만 채웠으므로 처음 비운 상태 그대로 호출자에게 돌아간다.
             return false;
         }
 
-        // 비어 있지 않은 open과 현재 g 기록을 받아, 다음에 조사할 칸의 '목록 안 위치'를 반환한다.
-        // 비교 순서는 f, h, y, x의 오름차순이다. f가 같으면 목표에 가까운 후보(h가 작은 쪽)를 고른다.
-        // f와 h도 같다면 (0,0)과 (0,2) 중 y가 작은 (0,0), 같은 y에서는 x가 작은 칸을 고른다.
-        // 좌표까지 규칙으로 정하므로 지도·시작·목표·대각 설정이 같으면 경로가 매번 동일해진다.
-        private static int FindBestIndex(List<Vector2Int> open,
-            Dictionary<Vector2Int, long> costs, Vector2Int goal, bool allowDiagonal)
+        // 힙 항목: 비교 키(f, h, y, x)와 넣을 때의 g(꺼낼 때 최신 g와 다르면 낡은 항목)
+        private readonly struct Entry
         {
-            // shortcut: 열린 목록을 선형 탐색하며, 큰 맵의 반복 탐색이 병목이면 최소 힙으로 교체한다.
-            int bestIndex = 0;
-            long bestH = Heuristic(open[0], goal, allowDiagonal);
-            long bestF = costs[open[0]] + bestH;
-            for (int i = 1; i < open.Count; i++)
-            {
-                Vector2Int candidate = open[i];
-                Vector2Int best = open[bestIndex];
-                long h = Heuristic(candidate, goal, allowDiagonal);
-                long f = costs[candidate] + h;
-                // 현재 최선보다 총비용이 크거나, 총비용 동점에서 남은 추정 비용이 더 크면 제외한다.
-                if (f > bestF || (f == bestF && h > bestH))
-                    continue;
-                // 비용이 모두 같을 때만 좌표 규칙을 적용한다. 비용이 더 싼 후보를 좌표 때문에 버리지 않는다.
-                if (f == bestF && h == bestH &&
-                    (candidate.y > best.y || (candidate.y == best.y && candidate.x >= best.x)))
-                    continue;
+            public readonly long F, H, G;
+            public readonly Vector2Int Cell;
+            public Entry(long f, long h, Vector2Int cell, long g) { F = f; H = h; Cell = cell; G = g; }
 
-                bestIndex = i;
-                bestH = h;
-                bestF = f;
+            // 예전 FindBestIndex와 같은 순서: f, h, y, x 오름차순
+            public bool Before(in Entry o)
+            {
+                if (F != o.F) return F < o.F;
+                if (H != o.H) return H < o.H;
+                if (Cell.y != o.Cell.y) return Cell.y < o.Cell.y;
+                return Cell.x < o.Cell.x;
             }
-            return bestIndex;
+        }
+
+        // 탐색마다 새로 만들지 않고 재사용하는 작업 공간. 유니티 주 스레드 밖에서 불려도 섞이지 않게 스레드마다 둔다
+        private sealed class Scratch
+        {
+            [ThreadStatic] private static Scratch shared;
+
+            public long[] Costs = new long[0];
+            public int[] Parents = new int[0];
+            public bool[] Closed = new bool[0];
+            private int[] stamps = new int[0];
+            private int stamp;
+            private Entry[] heap = new Entry[64];
+            public int Count;
+
+            public static Scratch For(int cells)
+            {
+                Scratch s = shared ?? (shared = new Scratch());
+                if (s.stamps.Length < cells)
+                {
+                    s.Costs = new long[cells];
+                    s.Parents = new int[cells];
+                    s.Closed = new bool[cells];
+                    s.stamps = new int[cells];
+                    s.stamp = 0;
+                }
+                s.Count = 0;
+                if (++s.stamp == int.MaxValue)
+                {
+                    Array.Clear(s.stamps, 0, s.stamps.Length);
+                    s.stamp = 1;
+                }
+                return s;
+            }
+
+            // 이번 탐색에서 처음 보는 칸이면 기록을 초기화한다
+            public void Touch(int index)
+            {
+                if (stamps[index] == stamp) return;
+                stamps[index] = stamp;
+                Costs[index] = long.MaxValue;
+                Closed[index] = false;
+            }
+
+            public void Push(Entry entry)
+            {
+                if (Count == heap.Length) Array.Resize(ref heap, heap.Length * 2);
+                int i = Count++;
+                while (i > 0)
+                {
+                    int parent = (i - 1) / 2;
+                    if (!entry.Before(heap[parent])) break;
+                    heap[i] = heap[parent];
+                    i = parent;
+                }
+                heap[i] = entry;
+            }
+
+            public Entry Pop()
+            {
+                Entry top = heap[0];
+                Entry last = heap[--Count];
+                int i = 0;
+                while (true)
+                {
+                    int child = i * 2 + 1;
+                    if (child >= Count) break;
+                    if (child + 1 < Count && heap[child + 1].Before(heap[child])) child++;
+                    if (!heap[child].Before(last)) break;
+                    heap[i] = heap[child];
+                    i = child;
+                }
+                if (Count > 0) heap[i] = last;
+                return top;
+            }
         }
 
         // 현재 칸·목표·대각 허용 여부로부터 '장애물이 전혀 없다면 남은 최소 비용' h를 반환한다.

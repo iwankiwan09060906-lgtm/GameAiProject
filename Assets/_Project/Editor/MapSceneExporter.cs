@@ -103,6 +103,7 @@ namespace GameAi.EditorTools
             if (keep) CarryMarkers(tiles, old.rows);
             else Placeholder.Fill(data, tiles);
             data.rows = ToRows(tiles);
+            data.wall_lines = WallLineRects(walls, offset).SelectMany(r => new[] { r.xMin, r.yMin, r.xMax, r.yMax }).ToArray();
             data.floor_rows = Enumerable.Repeat(new string('w', width), height).ToArray();
 
             Directory.CreateDirectory(Path.GetDirectoryName(jsonPath));
@@ -122,6 +123,40 @@ namespace GameAi.EditorTools
             BoundsInt cb = tm.cellBounds;
             Vector3 a = tm.CellToWorld(cb.min), b = tm.CellToWorld(cb.max);
             return Rect.MinMaxRect(a.x, a.y, b.x, b.y);
+        }
+
+        // 벽 타일마다 실제로 그려진 그림 범위(스프라이트 × 타일 행렬)를 게임 좌표 사각형으로 모으고,
+        // 같은 줄에서 맞닿은 조각은 하나로 합친다. 화면 시야·그림자가 이 선에서 멈춘다(WallLines)
+        static List<Rect> WallLineRects(Tilemap walls, Vector2 offset)
+        {
+            var rects = new List<Rect>();
+            foreach (Vector3Int pos in walls.cellBounds.allPositionsWithin)
+            {
+                Sprite sprite = walls.GetSprite(pos);
+                if (sprite == null) continue;
+                Matrix4x4 m = walls.transform.localToWorldMatrix *
+                    Matrix4x4.Translate(walls.CellToLocalInterpolated(pos + walls.tileAnchor)) * walls.GetTransformMatrix(pos);
+                Bounds b = sprite.bounds;
+                Vector2 a = (Vector2)m.MultiplyPoint3x4(b.min) + offset, c = (Vector2)m.MultiplyPoint3x4(b.max) + offset;
+                rects.Add(Rect.MinMaxRect(Mathf.Min(a.x, c.x), Mathf.Min(a.y, c.y), Mathf.Max(a.x, c.x), Mathf.Max(a.y, c.y)));
+            }
+            const float Touch = 0.03f, Same = 0.001f;
+            for (bool merged = true; merged;)
+            {
+                merged = false;
+                for (int i = 0; i < rects.Count && !merged; i++)
+                    for (int j = i + 1; j < rects.Count && !merged; j++)
+                    {
+                        Rect p = rects[i], q = rects[j];
+                        bool row = Mathf.Abs(p.yMin - q.yMin) < Same && Mathf.Abs(p.yMax - q.yMax) < Same && p.xMin <= q.xMax + Touch && q.xMin <= p.xMax + Touch;
+                        bool col = Mathf.Abs(p.xMin - q.xMin) < Same && Mathf.Abs(p.xMax - q.xMax) < Same && p.yMin <= q.yMax + Touch && q.yMin <= p.yMax + Touch;
+                        if (!row && !col) continue;
+                        rects[i] = Union(p, q);
+                        rects.RemoveAt(j);
+                        merged = true;
+                    }
+            }
+            return rects;
         }
 
         static Rect Union(Rect a, Rect b)
@@ -218,6 +253,10 @@ namespace GameAi.EditorTools
             sb.Append("  \"enemies\": [\n").Append(string.Join(",\n", d.enemies.Select(e =>
                 "    { \"spawn\": " + e.spawn + ", \"type\": " + Q(e.type) + ", \"patrol\": [" + string.Join(", ", e.patrol.Select(p => P(p.Position))) +
                 "], \"persona\": " + Q(e.persona) + ", \"callsign\": " + Q(e.callsign) + " }"))).Append("\n  ],\n");
+            sb.Append("  \"enemy_zones\": [").Append(string.Join(", ", d.enemy_zones.Select(z => JsonUtility.ToJson(z)))).Append("],\n");
+            sb.Append("  \"door_sprite\": ").Append(Q(d.door_sprite)).Append(",\n");
+            sb.Append("  \"ui_color\": ").Append(Q(d.ui_color)).Append(",\n");
+            sb.Append("  \"wall_lines\": [").Append(string.Join(", ", d.wall_lines.Select(F))).Append("],\n");
             sb.Append("  \"props\": []\n");
             sb.Append("}\n");
             return sb.ToString();

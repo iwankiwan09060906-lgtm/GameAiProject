@@ -24,9 +24,7 @@ namespace GameAi
         }
 
         // 레이를 막는 칸인지.
-        // 벽·높은 엄폐물은 전부 막고, 닫힌 문도 전부 막는다.
-        // 창문과 낮은 엄폐물은 총알만 막고 시야·빛은 통과시킨다.
-        // 풀숲과 열린 문은 아무것도 막지 않는다.
+        // 탄환은 벽과 닫힌 문에서 멈춘다. 높은 엄폐물은 시야와 빛을 가린다.
         public static bool BlocksRay(TileType type, bool doorOpen, RayMask mask)
         {
             // 소리는 막히지 않고 감쇠만 한다(SoundPropagation이 칸을 센다)
@@ -34,13 +32,11 @@ namespace GameAi
             switch (type)
             {
                 case TileType.Wall:
-                case TileType.CoverHigh:
                     return true;
+                case TileType.CoverHigh:
+                    return mask != RayMask.Bullet;
                 case TileType.Door:
                     return !doorOpen;
-                case TileType.Window:
-                case TileType.CoverLow:
-                    return mask == RayMask.Bullet;
                 default:
                     return false;
             }

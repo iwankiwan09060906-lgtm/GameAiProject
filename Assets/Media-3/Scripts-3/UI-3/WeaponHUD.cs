@@ -15,7 +15,7 @@ public sealed class WeaponHUDPreview : MonoBehaviour
 
     [Header("Weapon Sprites")]
     [SerializeField] private Sprite pistolImage;
-    [SerializeField] private Sprite silencedPistolImage;
+    [SerializeField] private Sprite shotgunImage;
     [SerializeField] private Sprite rifleImage;
 
     [Header("Ammo Indicator Sprites")]
@@ -36,8 +36,7 @@ public sealed class WeaponHUDPreview : MonoBehaviour
     private static readonly Color PanelColor =
         new Color32(23, 29, 36, 225);
 
-    private static readonly Color AccentColor =
-        new Color32(164, 214, 164, 255);
+    private static Color AccentColor => UiTheme.Accent;
 
     private static readonly Color InactiveColor =
         new Color32(65, 77, 88, 255);
@@ -66,6 +65,10 @@ public sealed class WeaponHUDPreview : MonoBehaviour
 
     private string currentWeaponId;
     private int currentWeaponSlot = -1;
+
+    // 매 프레임 문자열을 새로 만들지 않도록 마지막으로 쓴 값(바뀔 때만 글자를 다시 만든다)
+    private int shownMag = -1, shownReserve = -1, shownMagSize = -1, shownSmoke = -1, shownBattery = -1;
+    private string shownName;
 
     private bool connected;
     private bool hudCreated;
@@ -170,12 +173,22 @@ public sealed class WeaponHUDPreview : MonoBehaviour
             return;
 
         // 무기 이름
-        weaponNameText.text = def.display_name;
+        if (shownName != def.display_name)
+        {
+            shownName = def.display_name;
+            weaponNameText.text = def.display_name;
+        }
 
         // 실제 탄창 / 최대 탄창 / 예비 탄약
-        ammoInfoText.text =
-            "MAG  " + slot.Mag + " / " + def.mag_size +
-            "       RES  " + slot.Reserve;
+        if (shownMag != slot.Mag || shownReserve != slot.Reserve || shownMagSize != def.mag_size)
+        {
+            shownMag = slot.Mag;
+            shownReserve = slot.Reserve;
+            shownMagSize = def.mag_size;
+            ammoInfoText.text =
+                "MAG  " + slot.Mag + " / " + def.mag_size +
+                "       RES  " + slot.Reserve;
+        }
 
         // 현재 무기 슬롯
         int selectedSlot = inventory.CurrentIndex + 1;
@@ -200,12 +213,12 @@ public sealed class WeaponHUDPreview : MonoBehaviour
                 sprite = pistolImage;
                 break;
 
-            case "silenced_pistol":
-                sprite = silencedPistolImage;
-                break;
-
             case "rifle":
                 sprite = rifleImage;
+                break;
+            case "shotgun":
+                // 아이콘이 비어 있으면 게임 픽셀 그림으로 대신한다
+                sprite = shotgunImage != null ? shotgunImage : gameManager.GetSprite("weapon_shotgun");
                 break;
         }
 
@@ -241,8 +254,8 @@ public sealed class WeaponHUDPreview : MonoBehaviour
                 Quaternion.identity;
         }
 
-        // 슬롯 1, 2: 단발 표시 이미지 하나
-        if (selectedSlot == 1 || selectedSlot == 2)
+        // 슬롯 1(권총): 단발 표시 이미지 하나
+        if (selectedSlot == 1)
         {
             Image icon = ammoIndicators[0];
 
@@ -256,15 +269,15 @@ public sealed class WeaponHUDPreview : MonoBehaviour
             icon.rectTransform.sizeDelta =
                 new Vector2(36f, 20f);
         }
-        // 슬롯 3: 연발 표시 이미지 세 개
-        else if (selectedSlot == 3)
+        // 슬롯 2(소총)·3(샷건): 연발·산탄 표시 이미지 세 개
+        else
         {
             for (int i = 0; i < 3; i++)
             {
                 Image icon = ammoIndicators[i];
 
-                icon.sprite = ammoBurstImage;
-                icon.enabled = ammoBurstImage != null;
+                icon.sprite = selectedSlot == 3 ? gameManager.GetSprite("bullet_pellet") : ammoBurstImage;
+                icon.enabled = icon.sprite != null;
 
                 icon.transform.localRotation =
                     Quaternion.identity;
@@ -356,7 +369,11 @@ public sealed class WeaponHUDPreview : MonoBehaviour
         if (gameManager.Smokes != null)
         {
             int smokeCount = gameManager.Smokes.Count;
-            smokeCountText.text = "x" + smokeCount;
+            if (shownSmoke != smokeCount)
+            {
+                shownSmoke = smokeCount;
+                smokeCountText.text = "x" + smokeCount;
+            }
         }
 
         // NVG 배터리 비율을 남은 시간으로 변환
@@ -367,8 +384,12 @@ public sealed class WeaponHUDPreview : MonoBehaviour
         float batterySeconds =
             ratio * NvgMaxBatterySeconds;
 
-        nvgBatteryText.text =
-            Mathf.CeilToInt(batterySeconds) + "s";
+        int battery = Mathf.CeilToInt(batterySeconds);
+        if (shownBattery != battery)
+        {
+            shownBattery = battery;
+            nvgBatteryText.text = battery + "s";
+        }
 
         nvgIcon.color =
             batterySeconds > 0f
@@ -399,8 +420,7 @@ public sealed class WeaponHUDPreview : MonoBehaviour
         scaler.uiScaleMode =
             CanvasScaler.ScaleMode.ScaleWithScreenSize;
 
-        scaler.referenceResolution =
-            new Vector2(1920, 1080);
+        scaler.referenceResolution = UiTheme.HudReference;
 
         scaler.matchWidthOrHeight = 0.5f;
 
@@ -562,7 +582,7 @@ public sealed class WeaponHUDPreview : MonoBehaviour
         // 무기 슬롯 1 / 2 / 3
         // ----------------------------------------------
 
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < slotTexts.Length; i++)
         {
             slotTexts[i] = CreateText(
                 "WeaponSlot_" + (i + 1),
@@ -588,7 +608,7 @@ public sealed class WeaponHUDPreview : MonoBehaviour
                 new Vector2(0.5f, 0.5f);
 
             slotRect.anchoredPosition =
-                new Vector2((i - 1) * 58, 25);
+                new Vector2((i - (slotTexts.Length - 1) / 2f) * 54, 25);
         }
     }
 

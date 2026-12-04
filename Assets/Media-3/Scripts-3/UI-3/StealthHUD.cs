@@ -22,8 +22,8 @@ public sealed class StealthHUD : MonoBehaviour
     [SerializeField]
     private Color panelColor = new Color32(23, 29, 36, 225);
 
-    [SerializeField]
-    private Color accentColor = new Color32(164, 214, 164, 255);
+    // 맵 분위기 강조색(맵 JSON ui_color)
+    private Color accentColor => UiTheme.Accent;
 
     [SerializeField]
     private Color suspicionColor = new Color32(213, 168, 76, 255);
@@ -246,7 +246,7 @@ public sealed class StealthHUD : MonoBehaviour
         scaler.uiScaleMode =
             CanvasScaler.ScaleMode.ScaleWithScreenSize;
 
-        scaler.referenceResolution = new Vector2(1920, 1080);
+        scaler.referenceResolution = UiTheme.HudReference;
         scaler.matchWidthOrHeight = 0.5f;
 
         // 화면 오른쪽 위에 패널 배치

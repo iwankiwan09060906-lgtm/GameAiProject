@@ -21,6 +21,9 @@ namespace GameAi
         {
             public SpriteRenderer Renderer;
             public float Left;
+            public float Duration;
+            public Vector2 From;
+            public Vector2 To;
         }
 
         // 피격 순간의 피 애니메이션(프레임을 번호 순서로 재생)
@@ -54,8 +57,11 @@ namespace GameAi
         Sprite[] bloodSprites;
         Sprite[] hitFrames;
         Sprite casingSprite;
-        Sprite whitePixel;
-        Color tracerColor;
+        Sprite pistolBullet;
+        Sprite rifleBullet;
+        Sprite pellet;
+        Sprite pistolFlash;
+        Sprite rifleFlash;
 
         // 시간 갱신이 필요한 연출 목록(풀에서 새로 만들 때마다 여기에도 등록한다)
         readonly List<Timed> timed = new List<Timed>();
@@ -83,8 +89,11 @@ namespace GameAi
             bloodSprites = assets.GetVariants("blood");
             hitFrames = assets.GetVariants("hit_blood");
             casingSprite = assets.GetSprite("casing");
-            whitePixel = ProceduralSprites.Get("white");
-            tracerColor = MathUtil.ParseColor(fx.tracer_color, new Color(1f, 0.9f, 0.5f));
+            pistolBullet = assets.GetSprite("bullet_pistol");
+            rifleBullet = assets.GetSprite("bullet_rifle");
+            pellet = assets.GetSprite("bullet_pellet");
+            pistolFlash = assets.GetSprite("muzzle_flash_pistol");
+            rifleFlash = assets.GetSprite("muzzle_flash_rifle");
 
             decals = new ObjectPool<SpriteRenderer>(fx.pool_max, () => CreateRenderer("Decal", assets.SpriteLit, SortOrder.Decal));
             tracers = new ObjectPool<Timed>(ShortLivedPool, () => AddTimed(CreateRenderer("Tracer", assets.SpriteUnlit, SortOrder.Fx)));
@@ -169,17 +178,19 @@ namespace GameAi
         void OnShot(ShotFiredEvent evt)
         {
             float angle = MathUtil.AngleDeg(evt.dir);
-            ShowFlash(evt.muzzlePos, angle);
-            ShowTracer(evt.muzzlePos, evt.endPos);
+            bool longGun = evt.weaponId == "rifle" || evt.weaponId == "rifleman" || evt.weaponId == "shotgun";
+            ShowFlash(evt.muzzlePos, angle, longGun ? rifleFlash : pistolFlash);
+            if (evt.pelletEnds == null) ShowBullet(evt.muzzlePos, evt.endPos, longGun ? rifleBullet : pistolBullet);
+            else foreach (Vector2 end in evt.pelletEnds) ShowBullet(evt.muzzlePos, end, pellet);
             ShowLight(evt.muzzlePos);
             ThrowCasing(evt.muzzlePos, evt.dir);
         }
 
         // 총구 화염: 비슷한 그림 여러 장 중 하나를 연출 난수로 고른다
-        void ShowFlash(Vector2 muzzle, float angle)
+        void ShowFlash(Vector2 muzzle, float angle, Sprite sprite)
         {
             Timed flash = flashes.Acquire();
-            Sprite sprite = muzzleSprites[Rng.Fx.Int(0, muzzleSprites.Length)];
+            if (sprite == null) sprite = muzzleSprites[Rng.Fx.Int(0, muzzleSprites.Length)];
             flash.Renderer.sprite = sprite;
             flash.Renderer.enabled = true;
             flash.Left = fx.muzzle_s;
@@ -189,20 +200,18 @@ namespace GameAi
             flash.Renderer.transform.SetPositionAndRotation(muzzle + forward, Quaternion.Euler(0f, 0f, angle));
         }
 
-        // 총알 궤적선: 흰 픽셀 1장을 총구~끝 길이로 늘려 그린다
-        void ShowTracer(Vector2 from, Vector2 to)
+        void ShowBullet(Vector2 from, Vector2 to, Sprite sprite)
         {
-            Timed tracer = tracers.Acquire();
+            if (sprite == null) return;
+            Timed bullet = tracers.Acquire();
             Vector2 delta = to - from;
-            tracer.Renderer.sprite = whitePixel;
-            tracer.Renderer.color = tracerColor;
-            tracer.Renderer.enabled = true;
-            tracer.Left = fx.tracer_s;
-            Transform t = tracer.Renderer.transform;
-            t.SetPositionAndRotation((from + to) / 2f, Quaternion.Euler(0f, 0f, MathUtil.AngleDeg(delta)));
-
-            // 가로는 거리만큼, 세로는 1픽셀(1/32m)
-            t.localScale = new Vector3(delta.magnitude, 1f / 32f, 1f);
+            bullet.From = from;
+            bullet.To = to;
+            bullet.Duration = Mathf.Clamp(delta.magnitude / 100f, fx.tracer_s, 0.18f);
+            bullet.Left = bullet.Duration;
+            bullet.Renderer.sprite = sprite;
+            bullet.Renderer.enabled = true;
+            bullet.Renderer.transform.SetPositionAndRotation(from, Quaternion.Euler(0f, 0f, MathUtil.AngleDeg(delta) + 90f));
         }
 
         // 총구 빛을 잠깐 켠다
@@ -291,6 +300,8 @@ namespace GameAi
                 if (item.Left <= 0f) continue;
                 item.Left -= dt;
                 if (item.Left <= 0f) item.Renderer.enabled = false;
+                else if (item.Duration > 0f)
+                    item.Renderer.transform.position = Vector2.Lerp(item.From, item.To, 1f - item.Left / item.Duration);
             }
 
             for (int i = 0; i < lights.Count; i++)

@@ -12,8 +12,7 @@ public sealed class Result_C : MonoBehaviour
     private static readonly Color PanelColor =
         new Color32(23, 29, 36, 245);
 
-    private static readonly Color AccentColor =
-        new Color32(164, 214, 164, 255);
+    private static Color AccentColor => UiTheme.Accent;
 
     private static readonly Color FailureColor =
         new Color32(198, 76, 82, 255);
