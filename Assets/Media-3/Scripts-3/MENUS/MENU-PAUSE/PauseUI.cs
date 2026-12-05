@@ -482,13 +482,27 @@ public class PauseUI : MonoBehaviour
     {
         if (weaponImages != null &&
             index >= 0 &&
-            index < weaponImages.Length)
+            index < weaponImages.Length &&
+            weaponImages[index] != null)
         {
             return weaponImages[index];
         }
 
-        return null;
+        // 인스펙터에 비어 있으면 무기 HUD 아이콘을 실제 무기 순서대로 쓴다
+        WeaponSlot slot = GetWeaponSlot(index);
+        if (slot == null || slot.Def == null)
+            return null;
+
+        if (weaponHud == null)
+            weaponHud = FindFirstObjectByType<WeaponHUDPreview>();
+
+        if (weaponHud != null)
+            return weaponHud.IconFor(slot.Def.id);
+
+        return gameManager != null ? gameManager.GetSprite("weapon_" + slot.Def.id) : null;
     }
+
+    private WeaponHUDPreview weaponHud;
 
     private WeaponSlot GetWeaponSlot(int index)
     {

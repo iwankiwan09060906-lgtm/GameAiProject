@@ -212,6 +212,7 @@ Neo둥근모는 받은 파일이 소스뿐이고 `.ttf`가 없어 제외했다. 
 | `portraits/accomplice.png` · `portraits/player.png` | 대화 초상화(`dialogue.json`의 화자 2명, 4배 표시) | 32×40 | 코드로 그림(임시본) | 이름 첫 글자가 적힌 사각 |
 | `tiles/floor_metal_dark.png` · `floor_metal_plate.png` · `floor_metal_blue.png` · `floor_ground.png` | 맵 1 바닥(`floor_sprites`로 `w`·`t`·`k`·`o`에 대응). 0.5m 칸마다 16px 조각을 잘라 그림 | 32×32 / 64×64 | newAsset 시설 시트·지면 시트 | 맵의 기본 바닥(`tile_floor_*`) |
 | `deco/deco_*.png` (317장) | 맵 장식 소품(맵 JSON `props`). 시설(`deco_server_*`, `deco_console_*`, `deco_elevator*`, 화물·드럼통·화장실 등), `deco_office_*`(사무 가구), `deco_ruin_*`(폐허·잔해), `deco_terr_*`(흙·얼룩·돌·콘크리트판), `deco_item_*`(작은 물건) | 그림마다 다름(32px = 1m) | newAsset 시트 8장(`AssetSource/build_deco.ps1`) | 그리지 않음(판정은 엄폐 칸이 맡으므로 실행에는 영향 없음) |
+| `Resources/Intro/intro_01~06.png` | 첫 메인 메뉴 인트로 장면(`intro.json` 순서·자막) | 1672×941 | 팀 제작 일러스트 | 그 장면을 건너뜀(모두 없으면 인트로 없음) |
 
 **캐릭터 사용법**: 모든 캐릭터는 오른쪽(+X)을 본다. dyru 캐릭터에는 총이 없으므로 `held_*`를 겹쳐 그린다. 기준점은 캐릭터 칸의 아래쪽 손 (25, 24)px이고, 총 그림의 왼쪽 끝이 손잡이다.
 

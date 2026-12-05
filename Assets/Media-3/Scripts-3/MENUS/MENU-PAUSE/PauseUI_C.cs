@@ -14,6 +14,10 @@ public class PauseUI_C : MonoBehaviour
     private readonly TextMeshProUGUI[] weaponAmmoTexts =
         new TextMeshProUGUI[3];
 
+    private readonly Image[] weaponImages = new Image[3];
+    private readonly TextMeshProUGUI[] imagePlaceholders =
+        new TextMeshProUGUI[3];
+
     internal void Initialize(PauseUI pauseUI, RectTransform root)
     {
         owner = pauseUI;
@@ -89,27 +93,19 @@ public class PauseUI_C : MonoBehaviour
         );
 
         weaponImage.preserveAspect = true;
+        weaponImages[index] = weaponImage;
 
-        Sprite sprite = owner.GetWeaponImage(index);
-
-        if (sprite != null)
-        {
-            weaponImage.sprite = sprite;
-            weaponImage.color = Color.white;
-        }
-        else
-        {
-            owner.CreateText(
-                "ImagePlaceholder",
-                "이미지 없음",
-                weaponImage.transform,
-                15,
-                owner.normalTextColor,
-                TextAlignmentOptions.Center,
-                Vector2.zero,
-                Vector2.one
-            );
-        }
+        // 그림은 Refresh에서 넣는다(게임 무기 목록이 준비된 뒤)
+        imagePlaceholders[index] = owner.CreateText(
+            "ImagePlaceholder",
+            "이미지 없음",
+            weaponImage.transform,
+            15,
+            owner.normalTextColor,
+            TextAlignmentOptions.Center,
+            Vector2.zero,
+            Vector2.one
+        );
 
         // 무기 번호
         owner.CreateText(
@@ -166,6 +162,14 @@ public class PauseUI_C : MonoBehaviour
             {
                 weaponAmmoTexts[i].text =
                     owner.GetWeaponAmmo(i);
+            }
+
+            if (weaponImages[i] != null)
+            {
+                Sprite sprite = owner.GetWeaponImage(i);
+                weaponImages[i].sprite = sprite;
+                weaponImages[i].color = sprite != null ? Color.white : owner.hoverColor;
+                imagePlaceholders[i].gameObject.SetActive(sprite == null);
             }
         }
     }

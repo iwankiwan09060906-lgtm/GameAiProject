@@ -25,6 +25,9 @@ public sealed class WeaponHUDPreview : MonoBehaviour
     [Tooltip("슬롯 3에 사용할 연발 표시 이미지")]
     [SerializeField] private Sprite ammoBurstImage;
 
+    [Tooltip("샷건 산탄 표시 이미지")]
+    [SerializeField] private Sprite ammoShellImage;
+
     [Header("Utility Sprites")]
     [SerializeField] private Sprite smokeImage;
     [SerializeField] private Sprite nvgImage;
@@ -205,22 +208,7 @@ public sealed class WeaponHUDPreview : MonoBehaviour
 
         currentWeaponId = weaponId;
 
-        Sprite sprite = null;
-
-        switch (weaponId)
-        {
-            case "pistol":
-                sprite = pistolImage;
-                break;
-
-            case "rifle":
-                sprite = rifleImage;
-                break;
-            case "shotgun":
-                // 아이콘이 비어 있으면 게임 픽셀 그림으로 대신한다
-                sprite = shotgunImage != null ? shotgunImage : gameManager.GetSprite("weapon_shotgun");
-                break;
-        }
+        Sprite sprite = IconFor(weaponId);
 
         weaponImage.sprite = sprite;
         weaponImage.enabled = sprite != null;
@@ -234,6 +222,22 @@ public sealed class WeaponHUDPreview : MonoBehaviour
         }
     }
 
+    /// <summary>무기 아이콘(여백을 잘라 낸 것). 일시정지 장비 화면도 같은 그림을 쓴다</summary>
+    public Sprite IconFor(string weaponId)
+    {
+        Sprite sprite = null;
+        switch (weaponId)
+        {
+            case "pistol": sprite = pistolImage; break;
+            case "rifle": sprite = rifleImage; break;
+            case "shotgun": sprite = shotgunImage; break;
+        }
+        // 아이콘이 비어 있으면 게임 픽셀 그림으로 대신한다
+        if (sprite == null && gameManager != null)
+            return gameManager.GetSprite("weapon_" + weaponId);
+        return UiTheme.Trim(sprite);
+    }
+
     // --------------------------------------------------
     // 탄약 표시 이미지
     // --------------------------------------------------
@@ -245,46 +249,20 @@ public sealed class WeaponHUDPreview : MonoBehaviour
 
         currentWeaponSlot = selectedSlot;
 
-        // 모든 이미지 초기화
+        // 슬롯 1(권총): 단발 하나, 슬롯 2(소총): 연발 셋, 슬롯 3(샷건): 산탄 셋. 모두 세워서 가로로 놓는다
+        Sprite sprite = UiTheme.Trim(
+            selectedSlot == 1 ? ammoSingleImage :
+            selectedSlot == 3 ? ammoShellImage : ammoBurstImage);
+        if (sprite == null && selectedSlot == 3)
+            sprite = gameManager.GetSprite("bullet_pellet");
+        int count = selectedSlot == 1 ? 1 : 3;
+
         for (int i = 0; i < ammoIndicators.Length; i++)
         {
-            ammoIndicators[i].enabled = false;
-            ammoIndicators[i].color = White;
-            ammoIndicators[i].transform.localRotation =
-                Quaternion.identity;
-        }
-
-        // 슬롯 1(권총): 단발 표시 이미지 하나
-        if (selectedSlot == 1)
-        {
-            Image icon = ammoIndicators[0];
-
-            icon.sprite = ammoSingleImage;
-            icon.enabled = ammoSingleImage != null;
-
-            // 오른쪽 방향으로 90도 회전
-            icon.transform.localRotation =
-                Quaternion.Euler(0f, 0f, -90f);
-
-            icon.rectTransform.sizeDelta =
-                new Vector2(36f, 20f);
-        }
-        // 슬롯 2(소총)·3(샷건): 연발·산탄 표시 이미지 세 개
-        else
-        {
-            for (int i = 0; i < 3; i++)
-            {
-                Image icon = ammoIndicators[i];
-
-                icon.sprite = selectedSlot == 3 ? gameManager.GetSprite("bullet_pellet") : ammoBurstImage;
-                icon.enabled = icon.sprite != null;
-
-                icon.transform.localRotation =
-                    Quaternion.identity;
-
-                icon.rectTransform.sizeDelta =
-                    new Vector2(18f, 24f);
-            }
+            Image icon = ammoIndicators[i];
+            icon.sprite = sprite;
+            icon.enabled = i < count && sprite != null;
+            icon.color = White;
         }
     }
 
@@ -466,13 +444,12 @@ public sealed class WeaponHUDPreview : MonoBehaviour
         // 탄약 표시 영역
         // ----------------------------------------------
 
-        // 단발용 이미지 1개
-        // 연발용 이미지 3개
+        // 탄 표시 이미지 3개(세워서 가로로 한 줄)
         for (int i = 0; i < ammoIndicators.Length; i++)
         {
             Vector2 position = new Vector2(
-                25,
-                -55 - (i * 24)
+                22 + (i * 24),
+                -52
             );
 
             ammoIndicators[i] = CreateImage(
@@ -480,7 +457,7 @@ public sealed class WeaponHUDPreview : MonoBehaviour
                 root,
                 null,
                 position,
-                new Vector2(18, 24)
+                new Vector2(20, 72)
             );
 
             ammoIndicators[i].enabled = false;

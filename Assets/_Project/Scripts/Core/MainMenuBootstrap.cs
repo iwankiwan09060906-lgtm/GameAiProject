@@ -51,7 +51,10 @@ namespace GameAi
             string[] args = System.Environment.GetCommandLineArgs();
             int scenario = System.Array.IndexOf(args, "-scenario");
             bool menuSmoke = scenario >= 0 && scenario + 1 < args.Length && args[scenario + 1] == "menu";
-            if (System.Array.IndexOf(args, "-smoke") >= 0 && !menuSmoke) SceneFlow.LoadGame(SceneFlow.SelectedMapId);
+            bool smoke = System.Array.IndexOf(args, "-smoke") >= 0;
+            if (smoke && !menuSmoke) SceneFlow.LoadGame(SceneFlow.SelectedMapId);
+            // 게임을 켜고 처음 메뉴에 올 때 한 번 인트로(자동 점검 실행에서는 생략)
+            if (!smoke) IntroPlayer.PlayOnce(transform, catalog.Font);
             IsReady = true;
         }
 

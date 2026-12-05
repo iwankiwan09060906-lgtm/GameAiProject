@@ -46,6 +46,21 @@ namespace GameAi.Tests
         }
 
         [Test]
+        public void 인트로는_6장면_10초_안팎()
+        {
+            var intro = ConfigLoader.Load<IntroConfig>("intro.json");
+            Assert.IsEmpty(ConfigLoader.FindMissingKeys(ConfigLoader.ReadText("intro.json"), typeof(IntroConfig)));
+            Assert.AreEqual(6, intro.slides.Length);
+            Assert.AreEqual(10f, intro.slides.Length * intro.slide_s, 1f);
+            Assert.AreEqual(0, intro.SlideAt(0f));
+            Assert.AreEqual(0, intro.SlideAt(intro.slide_s * 0.99f));
+            Assert.AreEqual(1, intro.SlideAt(intro.slide_s * 1.01f));
+            Assert.AreEqual(6, intro.SlideAt(100f));
+            foreach (IntroSlide slide in intro.slides)
+                Assert.IsNotNull(Resources.Load<Texture2D>("Intro/" + slide.image), slide.image);
+        }
+
+        [Test]
         public void 누락된_값은_기본값과_경고()
         {
             LogAssert.Expect(LogType.Warning, new System.Text.RegularExpressions.Regex("interact_range_m"));
