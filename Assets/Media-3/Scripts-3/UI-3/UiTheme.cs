@@ -14,6 +14,28 @@ public static class UiTheme
     public const float HudScale = 1.35f;
     public static Vector2 HudReference { get { return new Vector2(1920f, 1080f) / HudScale; } }
 
+    static readonly Dictionary<Sprite, Sprite> trimmed = new Dictionary<Sprite, Sprite>();
+
+    // 512칸 아이콘의 투명 여백을 잘라 낸 스프라이트. Tight 메시 꼭짓점으로 범위를 구하므로 텍스처 읽기 권한이 필요 없다
+    public static Sprite Trim(Sprite source)
+    {
+        if (source == null) return null;
+        if (trimmed.TryGetValue(source, out Sprite cached)) return cached;
+        Vector2[] vertices = source.vertices;
+        if (vertices.Length == 0) return source;
+        Vector2 min = vertices[0], max = vertices[0];
+        foreach (Vector2 v in vertices) { min = Vector2.Min(min, v); max = Vector2.Max(max, v); }
+        float ppu = source.pixelsPerUnit;
+        Vector2 origin = source.rect.position + source.pivot;
+        Rect full = source.rect;
+        Rect rect = Rect.MinMaxRect(
+            Mathf.Max(full.xMin, Mathf.Floor(origin.x + min.x * ppu)), Mathf.Max(full.yMin, Mathf.Floor(origin.y + min.y * ppu)),
+            Mathf.Min(full.xMax, Mathf.Ceil(origin.x + max.x * ppu)), Mathf.Min(full.yMax, Mathf.Ceil(origin.y + max.y * ppu)));
+        Sprite result = Sprite.Create(source.texture, rect, new Vector2(0.5f, 0.5f), ppu, 0, SpriteMeshType.FullRect);
+        trimmed[source] = result;
+        return result;
+    }
+
     static readonly Dictionary<string, MapData> maps = new Dictionary<string, MapData>();
     static readonly Dictionary<string, Color> accents = new Dictionary<string, Color>();
 

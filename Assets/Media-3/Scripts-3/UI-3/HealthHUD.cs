@@ -112,6 +112,9 @@ public class HealthHUD : MonoBehaviour
 
     private void Update()
     {
+        // 자세(정지·걷기·달리기·앉기) 그림은 매 프레임 갱신한다
+        RefreshStanceHUD();
+
         // 최초 데이터 연결이 끝났다면 더 이상 확인하지 않는다.
         if (hasInitialSync)
             return;
